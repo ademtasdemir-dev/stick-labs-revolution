@@ -1,0 +1,43 @@
+{
+  "timestampUtc": "2026-12-02T01:03:09.4712284+00:00",
+  "deviceCount": 1,
+  "devices": [
+    {
+      "id": "3537:10B7",
+      "name": "GameSir G7 Pro 8K (PC / CE)",
+      "vendorId": 13623,
+      "productId": 4279,
+      "vidHex": "0x3537",
+      "pidHex": "0x10B7",
+      "transport": "USB HID / XInput",
+      "xInputSlot": 0,
+      "isConnected": true,
+      "capabilities": {
+        "hasUniversalTelemetry": true,
+        "hasVendorHidChannel": true,
+        "supportsOnboardRead": true,
+        "supportsOnboardWrite": false,
+        "supportsPollingRateConfig": false,
+        "maxPollingRateHz": 8000,
+        "adapterName": "GameSir HID Adapter (VID 0x3537)",
+        "vendorChannelPath": "\\\\?\\HID#VID_3537\u0026PID_10B7\u0026MI_01\u0026Col04#8\u002626a92681\u00260\u00260003#{4d1e55b2-f16f-11cf-88cb-001111000030}",
+        "statusSummary": "Vendor HID erkannt (UsagePage 0xFFF0, 64B Report) \u00B7 Read Only Audit aktiv"
+      }
+    }
+  ],
+  "audits": [
+    {
+      "adapterId": "gamesir-hid-v1",
+      "deviceName": "GameSir G7 Pro 8K (PC / CE)",
+      "vidPid": "VID_3537 / PID_10B7",
+      "vendorChannelDetected": true,
+      "vendorChannelPath": "\\\\?\\HID#VID_3537\u0026PID_10B7\u0026MI_01\u0026Col04#8\u002626a92681\u00260\u00260003#{4d1e55b2-f16f-11cf-88cb-001111000030}",
+      "inputReportBytes": 64,
+      "outputReportBytes": 64,
+      "featureReportBytes": 0,
+      "onboardWriteEnabled": false,
+      "safetyNotice": "Vendor HID Steuerkanal lokal erkannt. Schreibzugriff bleibt im Fail Closed Modus bis zur expliziten Phase 4 Verifikation gesperrt; kein Risiko f\u00FCr Onboard Speicher."
+    }
+  ],
+  "wwwrootExists": true
+}

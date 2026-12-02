@@ -17,6 +17,9 @@ logs/
 .vscode/
 .idea/
 
+# Local NuGet feed
+.nuget-local/
+
 # Installer artifacts
 installer/Output/
 *.exe

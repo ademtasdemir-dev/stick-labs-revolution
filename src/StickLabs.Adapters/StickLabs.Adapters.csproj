@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>StickLabs.Adapters</AssemblyName>
+    <RootNamespace>StickLabs.Adapters</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\StickLabs.Core\StickLabs.Core.csproj" />
+    <ProjectReference Include="..\StickLabs.Hardware\StickLabs.Hardware.csproj" />
+  </ItemGroup>
+</Project>

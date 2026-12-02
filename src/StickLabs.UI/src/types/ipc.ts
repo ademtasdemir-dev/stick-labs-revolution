@@ -1,0 +1,163 @@
+export interface StickVector {
+  x: number;
+  y: number;
+  magnitude: number;
+  angleDeg: number;
+  rawX: number;
+  rawY: number;
+}
+
+export interface ControllerCapabilities {
+  hasUniversalTelemetry: boolean;
+  hasVendorHidChannel: boolean;
+  supportsOnboardRead: boolean;
+  supportsOnboardWrite: boolean;
+  supportsPollingRateConfig: boolean;
+  maxPollingRateHz: number;
+  adapterName: string;
+  vendorChannelPath: string | null;
+  statusSummary: string;
+}
+
+export interface ControllerDeviceInfo {
+  id: string;
+  name: string;
+  vendorId: number;
+  productId: number;
+  vidHex: string;
+  pidHex: string;
+  transport: string;
+  xInputSlot: number | null;
+  isConnected: boolean;
+  capabilities: ControllerCapabilities;
+}
+
+export interface ControllerStateFrame {
+  timestampTicks: number;
+  deviceId: string;
+  inputSource: string;
+  leftStick: StickVector;
+  rightStick: StickVector;
+  leftTrigger: number;
+  rightTrigger: number;
+  buttonsMask: number;
+  activeButtons: string[];
+  livePollingHz: number;
+  liveIntervalMs: number;
+  liveP99IntervalMs: number;
+}
+
+export interface CircularityAuditSnapshot {
+  leftErrorPercent: number;
+  rightErrorPercent: number;
+  leftSectorsCovered: number;
+  rightSectorsCovered: number;
+  leftRestDriftPercent: number;
+  rightRestDriftPercent: number;
+  recommendedLeftDeadzone: number;
+  recommendedRightDeadzone: number;
+  leftSectorMaxRadius: number[];
+  rightSectorMaxRadius: number[];
+}
+
+export interface CurvePoint {
+  x: number;
+  y: number;
+}
+
+export interface StickCurveConfig {
+  name: string;
+  points: CurvePoint[];
+  innerDeadzone: number;
+  outerDeadzone: number;
+  antiDeadzone: number;
+  useCubicSpline: boolean;
+}
+
+export interface HistogramBucket {
+  label: string;
+  minMs: number;
+  maxMs: number;
+  count: number;
+}
+
+export interface PollingBenchmarkResult {
+  completedUtc: string;
+  deviceName: string;
+  vidPid: string;
+  sampleCount: number;
+  durationSeconds: number;
+  averageHz: number;
+  minHz: number;
+  maxHz: number;
+  averageIntervalMs: number;
+  minIntervalMs: number;
+  maxIntervalMs: number;
+  p95IntervalMs: number;
+  p99IntervalMs: number;
+  jitterStdDevMs: number;
+  stabilityScorePercent: number;
+  timelineSamplesMs: number[];
+  histogram: HistogramBucket[];
+}
+
+export interface BenchmarkProgress {
+  running: boolean;
+  samples: number;
+  elapsedSeconds: number;
+  targetSeconds: number;
+}
+
+export interface ControllerProfile {
+  schemaVersion: number;
+  id: string;
+  name: string;
+  deviceHint: string;
+  tags: string[];
+  createdUtc: string;
+  updatedUtc: string;
+  leftCurve: StickCurveConfig;
+  rightCurve: StickCurveConfig;
+  leftTriggerThreshold: number;
+  rightTriggerThreshold: number;
+  targetPollingHz: number;
+  notes: string;
+  isAutoBackup: boolean;
+}
+
+export interface ProfileDiffItem {
+  field: string;
+  valueA: string;
+  valueB: string;
+}
+
+export interface HardwareAuditReport {
+  adapterId: string;
+  deviceName: string;
+  vidPid: string;
+  vendorChannelDetected: boolean;
+  vendorChannelPath: string | null;
+  inputReportBytes: number;
+  outputReportBytes: number;
+  featureReportBytes: number;
+  onboardWriteEnabled: boolean;
+  safetyNotice: string;
+}
+
+export interface BootstrapData {
+  appVersion: string;
+  devices: ControllerDeviceInfo[];
+  selectedDeviceId: string | null;
+  presets: StickCurveConfig[];
+  profiles: ControllerProfile[];
+  circularity: CircularityAuditSnapshot;
+  lastBenchmark: PollingBenchmarkResult | null;
+  overlay: { isRunning: boolean; url: string };
+  paths: { profiles: string; reports: string; logs: string };
+}
+
+export interface TelemetryTickPayload {
+  frame: ControllerStateFrame;
+  circularity: CircularityAuditSnapshot;
+  benchmarkProgress: BenchmarkProgress | null;
+}

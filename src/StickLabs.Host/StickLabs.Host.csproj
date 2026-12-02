@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>StickLabsRevolution</AssemblyName>
+    <RootNamespace>StickLabs.Host</RootNamespace>
+    <Version>0.1.0</Version>
+    <Product>STICK LABS REVOLUTION</Product>
+    <Company>STICK LABS REVOLUTION</Company>
+    <Description>Precision Controller Telemetry, Polling Benchmark and Tuning Studio</Description>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3124.44" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\StickLabs.Core\StickLabs.Core.csproj" />
+    <ProjectReference Include="..\StickLabs.Hardware\StickLabs.Hardware.csproj" />
+    <ProjectReference Include="..\StickLabs.Adapters\StickLabs.Adapters.csproj" />
+    <ProjectReference Include="..\StickLabs.OverlayServer\StickLabs.OverlayServer.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\StickLabs.UI\dist\**\*" Link="wwwroot\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Condition="Exists('..\StickLabs.UI\dist')" />
+  </ItemGroup>
+</Project>
