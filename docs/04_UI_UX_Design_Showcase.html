@@ -1,0 +1,1206 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>STICK LABS REVOLUTION | UI/UX Designkonzept & Designsystem</title>
+  <style>
+    :root {
+      --font-ui: 'Inter', 'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Cascadia Mono', 'Consolas', monospace;
+      --radius-lg: 12px;
+      --radius-md: 8px;
+      --radius-sm: 6px;
+      --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    [data-theme="dark"] {
+      --bg-page: #08090C;
+      --bg-canvas: #0C0E12;
+      --bg-surface-1: #12151B;
+      --bg-surface-2: #181C24;
+      --bg-surface-3: #202632;
+      --border-subtle: rgba(255, 255, 255, 0.075);
+      --border-strong: rgba(255, 255, 255, 0.15);
+      --text-primary: #F3F5F8;
+      --text-secondary: #9CA6B8;
+      --text-muted: #667085;
+      --accent-primary: #38BDF8;
+      --accent-primary-soft: rgba(56, 189, 248, 0.12);
+      --accent-secondary: #F43F5E;
+      --accent-secondary-soft: rgba(244, 63, 94, 0.12);
+      --status-ok: #10B981;
+      --status-ok-soft: rgba(16, 185, 129, 0.13);
+      --status-warn: #F59E0B;
+      --status-warn-soft: rgba(245, 158, 11, 0.13);
+      --shadow-window: 0 28px 80px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.08);
+      --grid-line: rgba(255, 255, 255, 0.055);
+      --grid-axis: rgba(255, 255, 255, 0.14);
+    }
+
+    [data-theme="light"] {
+      --bg-page: #E8ECF2;
+      --bg-canvas: #F5F6F8;
+      --bg-surface-1: #FFFFFF;
+      --bg-surface-2: #EEF1F5;
+      --bg-surface-3: #E2E7EE;
+      --border-subtle: rgba(15, 23, 42, 0.09);
+      --border-strong: rgba(15, 23, 42, 0.18);
+      --text-primary: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #64748B;
+      --accent-primary: #0284C7;
+      --accent-primary-soft: rgba(2, 132, 199, 0.11);
+      --accent-secondary: #E11D48;
+      --accent-secondary-soft: rgba(225, 29, 72, 0.10);
+      --status-ok: #059669;
+      --status-ok-soft: rgba(5, 150, 105, 0.11);
+      --status-warn: #D97706;
+      --status-warn-soft: rgba(217, 119, 6, 0.11);
+      --shadow-window: 0 24px 64px rgba(15, 23, 42, 0.14), 0 0 0 1px rgba(15, 23, 42, 0.09);
+      --grid-line: rgba(15, 23, 42, 0.06);
+      --grid-axis: rgba(15, 23, 42, 0.16);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-ui);
+      background: var(--bg-page);
+      color: var(--text-primary);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      transition: background 180ms var(--ease), color 180ms var(--ease);
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .board-wrap {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 32px 24px 72px;
+    }
+
+    .board-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .board-brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--bg-surface-1);
+      border: 1px solid var(--border-strong);
+      display: grid;
+      place-items: center;
+      color: var(--accent-primary);
+    }
+
+    .board-brand h1 {
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .board-brand p {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .board-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .btn {
+      font-family: var(--font-ui);
+      font-size: 12.5px;
+      font-weight: 500;
+      color: var(--text-primary);
+      background: var(--bg-surface-1);
+      border: 1px solid var(--border-strong);
+      padding: 8px 14px;
+      border-radius: var(--radius-md);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none;
+      transition: background 140ms var(--ease), border-color 140ms var(--ease), transform 140ms var(--ease);
+    }
+
+    .btn:hover { background: var(--bg-surface-2); }
+
+    .btn-primary {
+      background: var(--accent-primary);
+      color: #06121A;
+      border-color: transparent;
+      font-weight: 600;
+    }
+
+    [data-theme="light"] .btn-primary { color: #FFFFFF; }
+    .btn-primary:hover { filter: brightness(1.08); background: var(--accent-primary); }
+
+    /* ================= DESKTOP APP MOCKUP FRAME ================= */
+    .app-window {
+      background: var(--bg-canvas);
+      border-radius: 14px;
+      box-shadow: var(--shadow-window);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      min-height: 740px;
+      margin-bottom: 44px;
+    }
+
+    .titlebar {
+      height: 44px;
+      background: var(--bg-surface-1);
+      border-bottom: 1px solid var(--border-subtle);
+      display: grid;
+      grid-template-columns: 240px 1fr 240px;
+      align-items: center;
+      padding: 0 14px;
+      user-select: none;
+    }
+
+    .tb-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12.5px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+    }
+
+    .tb-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent-primary);
+      box-shadow: 0 0 10px var(--accent-primary);
+    }
+
+    .tb-version {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border-subtle);
+    }
+
+    .tb-center {
+      display: flex;
+      justify-content: center;
+    }
+
+    .device-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border-subtle);
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+    }
+
+    .pill-live {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--status-ok);
+    }
+
+    .pill-sep { color: var(--text-muted); }
+
+    .pill-tag {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--status-ok);
+      background: var(--status-ok-soft);
+      padding: 1px 7px;
+      border-radius: 999px;
+    }
+
+    .tb-right {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 12px;
+      color: var(--text-secondary);
+      font-size: 11.5px;
+    }
+
+    .win-controls {
+      display: flex;
+      gap: 8px;
+      margin-left: 8px;
+      opacity: 0.7;
+    }
+
+    .win-controls span {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      border: 1px solid var(--border-strong);
+      display: inline-block;
+    }
+
+    .app-body {
+      display: grid;
+      grid-template-columns: 224px 1fr;
+      flex: 1;
+    }
+
+    .sidebar {
+      background: var(--bg-surface-1);
+      border-right: 1px solid var(--border-subtle);
+      padding: 16px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .nav-group { margin-bottom: 18px; }
+
+    .nav-label {
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      padding: 0 10px 6px;
+    }
+
+    .nav-item {
+      width: 100%;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-ui);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 9px 10px;
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      text-align: left;
+      transition: all 140ms var(--ease);
+      margin-bottom: 2px;
+    }
+
+    .nav-item:hover {
+      background: var(--bg-surface-2);
+      color: var(--text-primary);
+    }
+
+    .nav-item.active {
+      background: var(--accent-primary-soft);
+      color: var(--accent-primary);
+      border-color: rgba(56, 189, 248, 0.22);
+      font-weight: 600;
+    }
+
+    .nav-item svg {
+      width: 16px;
+      height: 16px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+
+    .sidebar-foot {
+      border-top: 1px solid var(--border-subtle);
+      padding-top: 12px;
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding-left: 8px;
+    }
+
+    .workspace {
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-canvas);
+      position: relative;
+    }
+
+    .view-pane {
+      display: none;
+      padding: 24px 28px 80px;
+      animation: fadeUp 160ms var(--ease);
+    }
+
+    .view-pane.active { display: block; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .view-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      margin-bottom: 20px;
+      gap: 16px;
+    }
+
+    .view-top h2 {
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .view-top p {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .segmented {
+      display: inline-flex;
+      background: var(--bg-surface-1);
+      border: 1px solid var(--border-subtle);
+      padding: 3px;
+      border-radius: var(--radius-md);
+      gap: 2px;
+    }
+
+    .seg-btn {
+      font-family: var(--font-ui);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      background: transparent;
+      border: none;
+      padding: 5px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .seg-btn.active {
+      background: var(--bg-surface-3);
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .panel {
+      background: var(--bg-surface-1);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 16px 18px;
+    }
+
+    .kpi-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .kpi-val {
+      font-size: 26px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+
+    .kpi-sub {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .grid-curve {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 16px;
+    }
+
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .panel-title {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+    }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .badge-cyan { background: var(--accent-primary-soft); color: var(--accent-primary); }
+    .badge-red { background: var(--accent-secondary-soft); color: var(--accent-secondary); }
+    .badge-ok { background: var(--status-ok-soft); color: var(--status-ok); }
+    .badge-warn { background: var(--status-warn-soft); color: var(--status-warn); }
+
+    .scope-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .scope-svg {
+      width: 200px;
+      height: 200px;
+      flex-shrink: 0;
+    }
+
+    .metric-list {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .metric-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 10px;
+      background: var(--bg-surface-2);
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+      font-size: 12px;
+    }
+
+    .metric-row span:first-child { color: var(--text-secondary); }
+
+    .trigger-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    .bar-track {
+      height: 8px;
+      background: var(--bg-surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 8px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--accent-primary);
+    }
+
+    .slider-group { margin-bottom: 14px; }
+
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      margin-bottom: 6px;
+    }
+
+    .slider-track {
+      height: 6px;
+      background: var(--bg-surface-2);
+      border-radius: 999px;
+      position: relative;
+      border: 1px solid var(--border-subtle);
+    }
+
+    .slider-fill {
+      height: 100%;
+      background: var(--accent-primary);
+      border-radius: 999px;
+    }
+
+    .slider-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: var(--text-primary);
+      border: 2px solid var(--accent-primary);
+      position: absolute;
+      top: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    .code-box {
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      font-size: 11.5px;
+      color: var(--accent-primary);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 12px;
+    }
+
+    .sync-bar {
+      position: absolute;
+      left: 20px;
+      right: 20px;
+      bottom: 16px;
+      background: var(--bg-surface-1);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 10px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    .sync-info {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12.5px;
+    }
+
+    .sync-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    /* ================= DESIGN SYSTEM SPEC SHEET ================= */
+    .section-title {
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      margin: 0 0 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .section-title span {
+      font-size: 11px;
+      color: var(--accent-primary);
+      background: var(--accent-primary-soft);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .spec-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+
+    .swatch-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .swatch {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      background: var(--bg-surface-2);
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+      font-size: 12px;
+    }
+
+    .swatch-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .swatch-chip {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+    }
+
+    .checkerboard {
+      background-image:
+        linear-gradient(45deg, var(--bg-surface-2) 25%, transparent 25%),
+        linear-gradient(-45deg, var(--bg-surface-2) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, var(--bg-surface-2) 75%),
+        linear-gradient(-45deg, transparent 75%, var(--bg-surface-2) 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-subtle);
+      padding: 28px;
+      display: grid;
+      place-items: center;
+      min-height: 290px;
+    }
+
+    @media (max-width: 1040px) {
+      .app-body { grid-template-columns: 1fr; }
+      .sidebar { border-right: none; border-bottom: 1px solid var(--border-subtle); }
+      .kpi-row { grid-template-columns: repeat(2, 1fr); }
+      .grid-2, .grid-curve, .spec-grid { grid-template-columns: 1fr; }
+      .titlebar { grid-template-columns: 1fr; height: auto; padding: 10px; gap: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="board-wrap">
+    <header class="board-header">
+      <div class="board-brand">
+        <div class="brand-mark">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="9"></circle>
+            <circle cx="12" cy="12" r="3"></circle>
+            <line x1="12" y1="3" x2="12" y2="6"></line>
+            <line x1="12" y1="18" x2="12" y2="21"></line>
+            <line x1="3" y1="12" x2="6" y2="12"></line>
+            <line x1="18" y1="12" x2="21" y2="12"></line>
+          </svg>
+        </div>
+        <div>
+          <h1>STICK LABS REVOLUTION · UI/UX Designkonzept</h1>
+          <p>Statisches Designreferenzboard (Phase Konzeption) · Obsidian Instrument Dark Mode & Studio Alabaster Light Mode</p>
+        </div>
+      </div>
+      <div class="board-controls">
+        <a class="btn" href="index.html">← Inhaltsverzeichnis</a>
+        <button class="btn" id="themeToggle" type="button">Theme wechseln (Dark / Light)</button>
+      </div>
+    </header>
+
+    <!-- INTERACTIVE STUDIO MOCKUP -->
+    <section class="app-window" aria-label="Anwendungsvorschau">
+      <div class="titlebar">
+        <div class="tb-left">
+          <span class="tb-dot"></span>
+          <span>STICK LABS REVOLUTION</span>
+          <span class="tb-version mono">KONZEPT 1.0</span>
+        </div>
+        <div class="tb-center">
+          <div class="device-pill">
+            <span class="pill-live"></span>
+            <strong>GameSir G7 Pro 8K</strong>
+            <span class="pill-sep">·</span>
+            <span class="mono">VID_3537 / PID_10B7</span>
+            <span class="pill-sep">·</span>
+            <span class="pill-tag mono">ONBOARD SYNC</span>
+          </div>
+        </div>
+        <div class="tb-right">
+          <span class="mono">DE</span>
+          <span class="mono">Slot 1</span>
+          <div class="win-controls"><span></span><span></span><span></span></div>
+        </div>
+      </div>
+
+      <div class="app-body">
+        <aside class="sidebar">
+          <div>
+            <div class="nav-group">
+              <div class="nav-label">Analyse</div>
+              <button class="nav-item active" data-view="live" type="button">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>
+                Live Telemetrie
+              </button>
+              <button class="nav-item" data-view="polling" type="button">
+                <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 20 9 4 6 12 2 12"/></svg>
+                Polling Benchmark
+              </button>
+            </div>
+
+            <div class="nav-group">
+              <div class="nav-label">Tuning</div>
+              <button class="nav-item" data-view="curves" type="button">
+                <svg viewBox="0 0 24 24"><path d="M3 20C8 20 10 8 21 4"/><circle cx="11" cy="12" r="2"/><circle cx="21" cy="4" r="2"/></svg>
+                Kurven Studio
+              </button>
+              <button class="nav-item" data-view="deadzones" type="button">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>
+                Totzonen & Trigger
+              </button>
+            </div>
+
+            <div class="nav-group">
+              <div class="nav-label">System</div>
+              <button class="nav-item" data-view="overlay" type="button">
+                <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>
+                OBS Overlay Studio
+              </button>
+            </div>
+          </div>
+
+          <div class="sidebar-foot mono">
+            <span>Engine: Universal + GameSir</span>
+            <span>Hintergrundlast Spiel: 0.0 %</span>
+          </div>
+        </aside>
+
+        <main class="workspace">
+          <!-- VIEW 1: LIVE TELEMETRY -->
+          <div class="view-pane active" id="view-live">
+            <div class="view-top">
+              <div>
+                <h2>Übersicht & Live Telemetrie</h2>
+                <p>Echtzeit Rohdaten über nativen Win32 Raw Input Worker (0 Byte GC Allokation, Sub Mikrosekunden QPC)</p>
+              </div>
+              <div class="segmented">
+                <button class="seg-btn active" type="button">Rohdaten</button>
+                <button class="seg-btn" type="button">Nach Kurve</button>
+                <button class="seg-btn" type="button">Circularity Trail</button>
+              </div>
+            </div>
+
+            <div class="kpi-row">
+              <div class="panel">
+                <div class="kpi-label">Gemessene Polling Rate</div>
+                <div class="kpi-val mono" style="color: var(--accent-primary);">7994 Hz</div>
+                <div class="kpi-sub mono">Ziel: 8000 Hz · 0.125 ms</div>
+              </div>
+              <div class="panel">
+                <div class="kpi-label">Ruhedrift (Links / Rechts)</div>
+                <div class="kpi-val mono">0.4 % / 0.9 %</div>
+                <div class="kpi-sub">Kein kritischer Drift erkannt</div>
+              </div>
+              <div class="panel">
+                <div class="kpi-label">Circularity Error</div>
+                <div class="kpi-val mono" style="color: var(--status-ok);">1.82 %</div>
+                <div class="kpi-sub">Sehr gute Rundlauf Präzision</div>
+              </div>
+              <div class="panel">
+                <div class="kpi-label">Onboard Speicher Status</div>
+                <div class="kpi-val mono">Slot 1</div>
+                <div class="kpi-sub">Synchronisiert · Backup aktiv</div>
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div class="panel">
+                <div class="panel-head">
+                  <span class="panel-title">Linker Stick · Oszilloskop</span>
+                  <span class="badge badge-cyan mono">LX +0.004 · LY -0.002</span>
+                </div>
+                <div class="scope-box">
+                  <svg class="scope-svg" viewBox="0 0 200 200">
+                    <circle cx="100" cy="100" r="88" fill="none" stroke="var(--grid-axis)" stroke-width="1.2"/>
+                    <circle cx="100" cy="100" r="60" fill="none" stroke="var(--grid-line)" stroke-dasharray="3 3"/>
+                    <circle cx="100" cy="100" r="14" fill="var(--accent-primary-soft)" stroke="var(--accent-primary)" stroke-width="1"/>
+                    <line x1="12" y1="100" x2="188" y2="100" stroke="var(--grid-line)"/>
+                    <line x1="100" y1="12" x2="100" y2="188" stroke="var(--grid-line)"/>
+                    <path d="M 100 100 L 146 66" stroke="var(--accent-primary)" stroke-width="1.5" stroke-dasharray="3 2" opacity="0.6"/>
+                    <circle cx="146" cy="66" r="5" fill="var(--accent-primary)"/>
+                  </svg>
+                  <div class="metric-list mono">
+                    <div class="metric-row"><span>Innentotzone</span><strong>2.0 %</strong></div>
+                    <div class="metric-row"><span>Außengrenze</span><strong>99.0 %</strong></div>
+                    <div class="metric-row"><span>Aktive Kurve</span><strong>Linear Pro</strong></div>
+                    <div class="metric-row"><span>Circularity</span><strong>1.64 %</strong></div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="panel">
+                <div class="panel-head">
+                  <span class="panel-title">Rechter Stick · Oszilloskop</span>
+                  <span class="badge badge-red mono">RX +0.412 · RY -0.185</span>
+                </div>
+                <div class="scope-box">
+                  <svg class="scope-svg" viewBox="0 0 200 200">
+                    <circle cx="100" cy="100" r="88" fill="none" stroke="var(--grid-axis)" stroke-width="1.2"/>
+                    <circle cx="100" cy="100" r="60" fill="none" stroke="var(--grid-line)" stroke-dasharray="3 3"/>
+                    <circle cx="100" cy="100" r="18" fill="var(--accent-secondary-soft)" stroke="var(--accent-secondary)" stroke-width="1"/>
+                    <line x1="12" y1="100" x2="188" y2="100" stroke="var(--grid-line)"/>
+                    <line x1="100" y1="12" x2="100" y2="188" stroke="var(--grid-line)"/>
+                    <path d="M 100 100 L 136 84" stroke="var(--accent-secondary)" stroke-width="1.5" stroke-dasharray="3 2" opacity="0.7"/>
+                    <circle cx="136" cy="84" r="5" fill="var(--accent-secondary)"/>
+                  </svg>
+                  <div class="metric-list mono">
+                    <div class="metric-row"><span>Innentotzone</span><strong>2.5 %</strong></div>
+                    <div class="metric-row"><span>Außengrenze</span><strong>98.5 %</strong></div>
+                    <div class="metric-row"><span>Aktive Kurve</span><strong>Dynamic S2</strong></div>
+                    <div class="metric-row"><span>Circularity</span><strong>1.99 %</strong></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="trigger-row">
+              <div class="panel">
+                <div class="panel-head" style="margin-bottom: 4px;">
+                  <span class="panel-title">Linker Trigger (LT)</span>
+                  <span class="mono" style="font-size: 12px;">34 % · Hair Trigger ab 12 %</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width: 34%;"></div></div>
+              </div>
+              <div class="panel">
+                <div class="panel-head" style="margin-bottom: 4px;">
+                  <span class="panel-title">Rechter Trigger (RT)</span>
+                  <span class="mono" style="font-size: 12px;">78 % · Hair Trigger ab 10 %</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width: 78%; background: var(--accent-secondary);"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- VIEW 2: CURVE STUDIO -->
+          <div class="view-pane" id="view-curves">
+            <div class="view-top">
+              <div>
+                <h2>Kurven Studio</h2>
+                <p>Punktgenaue Antwortkurven mit Echtzeit Fadenkreuz, A/B Ghost Vergleich und offline Share Codes</p>
+              </div>
+              <div class="segmented">
+                <button class="seg-btn" type="button">Linker Stick</button>
+                <button class="seg-btn active" type="button">Rechter Stick</button>
+                <button class="seg-btn" type="button">Gekoppelt</button>
+              </div>
+            </div>
+
+            <div class="grid-curve">
+              <div class="panel">
+                <div class="panel-head">
+                  <span class="panel-title">Eingabe vs. Ausgabe · 5 Kontrollpunkte</span>
+                  <span class="badge badge-cyan mono">Ghost: Linear aktiv</span>
+                </div>
+                <svg viewBox="0 0 520 320" style="width: 100%; height: auto; display: block;">
+                  <rect x="44" y="16" width="456" height="264" fill="var(--bg-surface-2)" rx="8" stroke="var(--border-subtle)"/>
+                  <g stroke="var(--grid-line)" stroke-width="1">
+                    <line x1="158" y1="16" x2="158" y2="280"/>
+                    <line x1="272" y1="16" x2="272" y2="280"/>
+                    <line x1="386" y1="16" x2="386" y2="280"/>
+                    <line x1="44" y1="82" x2="500" y2="82"/>
+                    <line x1="44" y1="148" x2="500" y2="148"/>
+                    <line x1="44" y1="214" x2="500" y2="214"/>
+                  </g>
+                  <!-- Linear Ghost -->
+                  <line x1="44" y1="280" x2="500" y2="16" stroke="var(--text-muted)" stroke-width="1.5" stroke-dasharray="5 5" opacity="0.55"/>
+                  <!-- Custom Precision S Curve -->
+                  <path d="M 44 280 C 125 270, 175 215, 272 135 C 345 78, 415 36, 500 16" fill="none" stroke="var(--accent-secondary)" stroke-width="2.8"/>
+                  <!-- Control Points -->
+                  <circle cx="145" cy="240" r="6" fill="var(--bg-surface-1)" stroke="var(--accent-secondary)" stroke-width="2.5"/>
+                  <circle cx="272" cy="135" r="6" fill="var(--bg-surface-1)" stroke="var(--accent-secondary)" stroke-width="2.5"/>
+                  <circle cx="386" cy="58" r="6" fill="var(--bg-surface-1)" stroke="var(--accent-secondary)" stroke-width="2.5"/>
+                  <!-- Live Crosshair -->
+                  <line x1="218" y1="16" x2="218" y2="280" stroke="var(--accent-primary)" stroke-width="1" opacity="0.5"/>
+                  <circle cx="218" cy="182" r="5" fill="var(--accent-primary)"/>
+                  <text x="44" y="302" fill="var(--text-muted)" font-size="11" font-family="var(--font-mono)">0 %</text>
+                  <text x="262" y="302" fill="var(--text-muted)" font-size="11" font-family="var(--font-mono)">50 %</text>
+                  <text x="468" y="302" fill="var(--text-muted)" font-size="11" font-family="var(--font-mono)">100 %</text>
+                </svg>
+              </div>
+
+              <div class="panel">
+                <div class="panel-head">
+                  <span class="panel-title">Kurven Inspector</span>
+                  <span class="badge badge-ok mono">Monoton</span>
+                </div>
+                <div class="slider-group">
+                  <div class="slider-head"><span>Punkt 1 (Feinbereich)</span><strong class="mono">22 % → 15 %</strong></div>
+                  <div class="slider-track"><div class="slider-fill" style="width: 22%;"></div><div class="slider-thumb" style="left: 22%;"></div></div>
+                </div>
+                <div class="slider-group">
+                  <div class="slider-head"><span>Punkt 2 (Mittelbereich)</span><strong class="mono">50 % → 55 %</strong></div>
+                  <div class="slider-track"><div class="slider-fill" style="width: 55%;"></div><div class="slider-thumb" style="left: 55%;"></div></div>
+                </div>
+                <div class="slider-group">
+                  <div class="slider-head"><span>Punkt 3 (Drehbeschleunigung)</span><strong class="mono">75 % → 84 %</strong></div>
+                  <div class="slider-track"><div class="slider-fill" style="width: 84%;"></div><div class="slider-thumb" style="left: 84%;"></div></div>
+                </div>
+                <div class="panel-title" style="margin: 18px 0 8px;">Offline Share Code (CRC32)</div>
+                <div class="code-box mono">
+                  <span>SLR1:R-DYN-22:15-50:55-75:84#9F4A</span>
+                  <span style="color: var(--text-secondary);">Kopieren</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- VIEW 3: DEADZONES -->
+          <div class="view-pane" id="view-deadzones">
+            <div class="view-top">
+              <div>
+                <h2>Totzonen & Trigger Kalibrierung</h2>
+                <p>Objektive Drift Messung mit automatischer Schwellenwert Empfehlung</p>
+              </div>
+              <span class="badge badge-ok mono">Empfehlung: Links 2.0 % · Rechts 2.5 %</span>
+            </div>
+            <div class="grid-2">
+              <div class="panel">
+                <div class="panel-head">
+                  <span class="panel-title">Linker Stick · Totzonen</span>
+                  <span class="mono" style="font-size: 12px; color: var(--accent-primary);">Ruhedrift 0.4 %</span>
+                </div>
+                <div class="slider-group">
+                  <div class="slider-head"><span>Innentotzone</span><strong class="mono">2.0 %</strong></div>
+                  <div class="slider-track"><div class="slider-fill" style="width: 10%;"></div><div class="slider-thumb" style="left: 10%;"></div></div>
+                </div>
+                <div class="slider-group">
+                  <div class="slider-head"><span>Außengrenze</span><strong class="mono">99.0 %</strong></div>
+                  <div class="slider-track"><div class="slider-fill" style="width: 99%;"></div><div class="slider-thumb" style="left: 99%;"></div></div>
+                </div>
+                <div class="slider-group">
+                  <div class="slider-head"><span>Anti Deadzone Kompensation</span><strong class="mono">0.0 %</strong></div>
+                  <div class="slider-track"><div class="slider-fill" style="width: 0%;"></div><div class="slider-thumb" style="left: 0%;"></div></div>
+                </div>
+              </div>
+              <div class="panel">
+                <div class="panel-head">
+                  <span class="panel-title">Rechter Stick · Totzonen</span>
+                  <span class="mono" style="font-size: 12px; color: var(--accent-secondary);">Ruhedrift 0.9 %</span>
+                </div>
+                <div class="slider-group">
+                  <div class="slider-head"><span>Innentotzone</span><strong class="mono">2.5 %</strong></div>
+                  <div class="slider-track"><div class="slider-fill" style="width: 13%; background: var(--accent-secondary);"></div><div class="slider-thumb" style="left: 13%; border-color: var(--accent-secondary);"></div></div>
+                </div>
+                <div class="slider-group">
+                  <div class="slider-head"><span>Außengrenze</span><strong class="mono">98.5 %</strong></div>
+                  <div class="slider-track"><div class="slider-fill" style="width: 98.5%; background: var(--accent-secondary);"></div><div class="slider-thumb" style="left: 98.5%; border-color: var(--accent-secondary);"></div></div>
+                </div>
+                <div class="slider-group">
+                  <div class="slider-head"><span>Trigger Auslösepunkt (LT / RT)</span><strong class="mono">12 % / 10 %</strong></div>
+                  <div class="slider-track"><div class="slider-fill" style="width: 12%;"></div><div class="slider-thumb" style="left: 12%;"></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- VIEW 4: POLLING BENCHMARK -->
+          <div class="view-pane" id="view-polling">
+            <div class="view-top">
+              <div>
+                <h2>Polling Rate & Jitter Benchmark</h2>
+                <p>Hochauflösende Paket Intervall Messung via QueryPerformanceCounter (Vergleichbar mit Frametime Analyse)</p>
+              </div>
+              <div class="segmented">
+                <button class="seg-btn" type="button">5 s</button>
+                <button class="seg-btn active" type="button">15 s</button>
+                <button class="seg-btn" type="button">30 s</button>
+              </div>
+            </div>
+
+            <div class="kpi-row">
+              <div class="panel">
+                <div class="kpi-label">Ø Polling Rate</div>
+                <div class="kpi-val mono" style="color: var(--accent-primary);">7994 Hz</div>
+                <div class="kpi-sub mono">119.910 Pakete erfasst</div>
+              </div>
+              <div class="panel">
+                <div class="kpi-label">Ø Paket Intervall</div>
+                <div class="kpi-val mono">0.125 ms</div>
+                <div class="kpi-sub mono">Idealwert: 0.125 ms</div>
+              </div>
+              <div class="panel">
+                <div class="kpi-label">1 % Low Ausreißer</div>
+                <div class="kpi-val mono" style="color: var(--status-warn);">0.184 ms</div>
+                <div class="kpi-sub mono">5 % Low: 0.141 ms</div>
+              </div>
+              <div class="panel">
+                <div class="kpi-label">Stabilitätsindex</div>
+                <div class="kpi-val mono" style="color: var(--status-ok);">99.4 %</div>
+                <div class="kpi-sub">Kein USB Drop erkannt</div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-head">
+                <span class="panel-title">Paket Intervall Verlauf (ms) · Echtzeit Graph</span>
+                <span class="badge badge-ok mono">Export: CSV / JSON / HTML</span>
+              </div>
+              <svg viewBox="0 0 820 190" style="width: 100%; height: auto; display: block;">
+                <rect x="0" y="0" width="820" height="190" rx="8" fill="var(--bg-surface-2)" stroke="var(--border-subtle)"/>
+                <line x1="0" y1="95" x2="820" y2="95" stroke="var(--grid-axis)" stroke-dasharray="4 4"/>
+                <polyline fill="none" stroke="var(--accent-primary)" stroke-width="2"
+                  points="10,96 40,94 70,95 100,97 130,93 160,95 190,94 220,88 250,96 280,95 310,94 340,95 370,96 400,72 430,95 460,94 490,96 520,95 550,94 580,95 610,93 640,95 670,96 700,94 730,95 760,94 790,95 810,95"/>
+                <text x="14" y="24" fill="var(--text-muted)" font-size="11" font-family="var(--font-mono)">0.25 ms</text>
+                <text x="14" y="90" fill="var(--text-secondary)" font-size="11" font-family="var(--font-mono)">0.125 ms (8000 Hz Soll)</text>
+                <text x="14" y="176" fill="var(--text-muted)" font-size="11" font-family="var(--font-mono)">0.00 ms</text>
+              </svg>
+            </div>
+          </div>
+
+          <!-- VIEW 5: OBS OVERLAY -->
+          <div class="view-pane" id="view-overlay">
+            <div class="view-top">
+              <div>
+                <h2>OBS Overlay Studio</h2>
+                <p>Identische Vektor Render Engine lokal auf 127.0.0.1 für transparente Stream Einblendungen</p>
+              </div>
+              <span class="badge badge-ok mono">Loopback: http://127.0.0.1:47890/overlay</span>
+            </div>
+            <div class="grid-curve">
+              <div class="panel">
+                <div class="panel-head">
+                  <span class="panel-title">Transparente Browser Source Vorschau</span>
+                  <span class="badge badge-cyan mono">60 / 120 FPS WebSocket</span>
+                </div>
+                <div class="checkerboard">
+                  <svg viewBox="0 0 380 210" style="width: 340px; height: auto;">
+                    <path d="M90,45 C120,35 260,35 290,45 C325,58 345,125 330,168 C318,198 282,192 262,158 C245,134 135,134 118,158 C98,192 62,198 50,168 C35,125 55,58 90,45 Z"
+                      fill="rgba(18,21,27,0.92)" stroke="var(--accent-primary)" stroke-width="2"/>
+                    <circle cx="118" cy="92" r="21" fill="rgba(56,189,248,0.14)" stroke="var(--accent-primary)" stroke-width="2"/>
+                    <circle cx="126" cy="86" r="8" fill="var(--accent-primary)"/>
+                    <circle cx="226" cy="116" r="21" fill="rgba(244,63,94,0.14)" stroke="var(--accent-secondary)" stroke-width="2"/>
+                    <circle cx="235" cy="112" r="8" fill="var(--accent-secondary)"/>
+                    <circle cx="272" cy="74" r="7" fill="#10B981"/>
+                    <circle cx="290" cy="88" r="7" fill="#F43F5E"/>
+                    <circle cx="254" cy="88" r="7" fill="#38BDF8"/>
+                    <circle cx="272" cy="102" r="7" fill="#F59E0B"/>
+                    <rect x="155" y="156" width="70" height="22" rx="6" fill="rgba(12,14,18,0.9)" stroke="var(--border-strong)"/>
+                    <text x="190" y="171" text-anchor="middle" fill="#38BDF8" font-size="11" font-family="var(--font-mono)">7994 Hz</text>
+                  </svg>
+                </div>
+              </div>
+              <div class="panel">
+                <div class="panel-head">
+                  <span class="panel-title">Overlay Parameter</span>
+                  <span class="badge badge-warn mono">Standard: AUS</span>
+                </div>
+                <div class="metric-list">
+                  <div class="metric-row"><span>Skin Stil</span><strong>Carbon Minimal Vektor</strong></div>
+                  <div class="metric-row"><span>Stick Nachleuchten</span><strong class="mono">180 ms</strong></div>
+                  <div class="metric-row"><span>Live Hz Anzeige</span><strong>Aktiviert</strong></div>
+                  <div class="metric-row"><span>Netzwerk Bindung</span><strong class="mono">Nur 127.0.0.1</strong></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- CONTEXTUAL DIFF & HARDWARE SYNC BAR -->
+          <div class="sync-bar">
+            <div class="sync-info">
+              <span class="badge badge-warn mono">3 Änderungen</span>
+              <span>Vor jedem Schreibvorgang wird automatisch ein lokales Hardware Backup erstellt.</span>
+            </div>
+            <div class="sync-actions">
+              <button class="btn" type="button">Verwerfen</button>
+              <button class="btn" type="button">Im Tresor sichern</button>
+              <button class="btn btn-primary" type="button">Auf Controller schreiben</button>
+            </div>
+          </div>
+        </main>
+      </div>
+    </section>
+
+    <!-- DESIGN SYSTEM SPECIFICATION -->
+    <h2 class="section-title">Designsystem Spezifikation <span>Tokens · Typografie · Kontrast</span></h2>
+    <div class="spec-grid">
+      <div class="panel">
+        <div class="panel-head"><span class="panel-title">Farbtokens (Aktives Theme)</span></div>
+        <div class="swatch-list mono">
+          <div class="swatch"><div class="swatch-left"><span class="swatch-chip" style="background: var(--bg-canvas);"></span>--bg-canvas</div><span>Basis</span></div>
+          <div class="swatch"><div class="swatch-left"><span class="swatch-chip" style="background: var(--bg-surface-1);"></span>--bg-surface-1</div><span>Panels</span></div>
+          <div class="swatch"><div class="swatch-left"><span class="swatch-chip" style="background: var(--accent-primary);"></span>--accent-primary</div><span>Cyan</span></div>
+          <div class="swatch"><div class="swatch-left"><span class="swatch-chip" style="background: var(--accent-secondary);"></span>--accent-secondary</div><span>Crimson</span></div>
+          <div class="swatch"><div class="swatch-left"><span class="swatch-chip" style="background: var(--status-ok);"></span>--status-ok</div><span>Sync OK</span></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><span class="panel-title">Typografie Hierarchie</span></div>
+        <div style="display: flex; flex-direction: column; gap: 12px;">
+          <div>
+            <div class="kpi-label">Display Metric · JetBrains Mono 28px</div>
+            <div class="mono" style="font-size: 26px; font-weight: 600;">7994 Hz · 0.125 ms</div>
+          </div>
+          <div>
+            <div class="kpi-label">View Title · Inter 20px Semibold</div>
+            <div style="font-size: 20px; font-weight: 600; letter-spacing: -0.02em;">Kurven Studio</div>
+          </div>
+          <div>
+            <div class="kpi-label">Body Control · Inter 13px Regular</div>
+            <div style="font-size: 13px; color: var(--text-secondary);">Präzise Messwerte ohne springende Ziffern durch Tabular Numerals.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><span class="panel-title">Fähigkeits Badges & Raster</span></div>
+        <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px;">
+          <span class="badge badge-ok">Universal Diagnose</span>
+          <span class="badge badge-cyan">Onboard Kurven</span>
+          <span class="badge badge-cyan">8000 Hz Polling</span>
+          <span class="badge badge-warn">Pre Write Backup</span>
+          <span class="badge badge-red">Drift Hinweis</span>
+        </div>
+        <div class="metric-list mono">
+          <div class="metric-row"><span>Abstandsraster</span><strong>4px / 8px strikt</strong></div>
+          <div class="metric-row"><span>Eckenradien</span><strong>12px / 8px / 6px</strong></div>
+          <div class="metric-row"><span>WCAG Kontrast</span><strong>AA / AAA geprüft</strong></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const html = document.documentElement;
+    document.getElementById('themeToggle').addEventListener('click', () => {
+      html.setAttribute('data-theme', html.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+    });
+
+    const navButtons = document.querySelectorAll('.nav-item[data-view]');
+    const panes = document.querySelectorAll('.view-pane');
+    navButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        navButtons.forEach((b) => b.classList.remove('active'));
+        panes.forEach((p) => p.classList.remove('active'));
+        btn.classList.add('active');
+        const target = document.getElementById('view-' + btn.getAttribute('data-view'));
+        if (target) target.classList.add('active');
+      });
+    });
+  </script>
+</body>
+</html>

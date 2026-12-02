@@ -1,0 +1,23 @@
+# Build outputs
+bin/
+obj/
+dist/
+out/
+node_modules/
+*.user
+*.suo
+*.cache
+
+# Local runtime logs and user profiles
+logs/
+*.log
+
+# Visual Studio / IDE
+.vs/
+.vscode/
+.idea/
+
+# Installer artifacts
+installer/Output/
+*.exe
+!docs/*.zip

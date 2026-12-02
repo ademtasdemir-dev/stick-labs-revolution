@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>STICK LABS REVOLUTION | Konzeptpaket & Inhaltsverzeichnis</title>
+  <style>
+    :root {
+      --bg: #0C0E12;
+      --surface: #12151B;
+      --surface-2: #181C24;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text: #F3F5F8;
+      --text-2: #9CA6B8;
+      --muted: #667085;
+      --cyan: #38BDF8;
+      --cyan-soft: rgba(56, 189, 248, 0.12);
+      --ok: #10B981;
+      --ok-soft: rgba(16, 185, 129, 0.13);
+      --font-ui: 'Inter', 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Cascadia Mono', 'Consolas', monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-ui);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      padding: 40px 24px 64px;
+    }
+
+    .container {
+      max-width: 1020px;
+      margin: 0 auto;
+    }
+
+    .hero {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 28px 30px;
+      margin-bottom: 24px;
+    }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      font-size: 26px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      margin-bottom: 8px;
+    }
+
+    .hero p {
+      font-size: 14px;
+      color: var(--text-2);
+      max-width: 760px;
+    }
+
+    .meta-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+    }
+
+    .pill {
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text-2);
+    }
+
+    .pill-ok {
+      background: var(--ok-soft);
+      color: var(--ok);
+      border-color: rgba(16, 185, 129, 0.25);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+
+    .card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      text-decoration: none;
+      color: inherit;
+      transition: border-color 140ms ease, background 140ms ease, transform 140ms ease;
+    }
+
+    .card:hover {
+      border-color: var(--cyan);
+      background: var(--surface-2);
+      transform: translateY(-2px);
+    }
+
+    .card-featured {
+      grid-column: 1 / -1;
+      border-color: rgba(56, 189, 248, 0.35);
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.08), var(--surface) 55%);
+    }
+
+    .card-num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--cyan);
+      margin-bottom: 6px;
+    }
+
+    .card h2 {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .card p {
+      font-size: 13px;
+      color: var(--text-2);
+      margin-bottom: 14px;
+    }
+
+    .card-link {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--cyan);
+    }
+
+    .download-box {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 18px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .download-btn {
+      background: var(--cyan);
+      color: #06121A;
+      font-weight: 600;
+      font-size: 13px;
+      padding: 10px 16px;
+      border-radius: 8px;
+      text-decoration: none;
+    }
+
+    .download-btn:hover { filter: brightness(1.08); }
+
+    @media (max-width: 760px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="hero">
+      <div class="eyebrow">Projektordner · Analyse & Konzeption · Vor Freigabe</div>
+      <h1>STICK LABS REVOLUTION</h1>
+      <p>Vollständiges Analyse, Produkt, Design und Architekturpaket für ein eigenständiges, natives Windows Softwareprodukt auf Basis der Referenzuntersuchung von Stick Labs 3.8.0.0.</p>
+      <div class="meta-bar">
+        <span class="pill pill-ok">Status: Wartet auf Freigabe</span>
+        <span class="pill">Referenz: Stick Labs 3.8.0.0 (unverändert)</span>
+        <span class="pill">Hardware erkannt: GameSir VID_3537 / PID_10B7</span>
+        <span class="pill">Stand: 02.12.2026</span>
+      </div>
+    </header>
+
+    <section class="grid" aria-label="Dokumentenübersicht">
+      <a class="card card-featured" href="04_UI_UX_Design_Showcase.html">
+        <div>
+          <div class="card-num">04 · INTERAKTIVES DESIGNBOARD (HTML)</div>
+          <h2>UI/UX Designkonzept & Visuelles Designsystem</h2>
+          <p>Interaktive Vorschau des Studio Fensters, aller fünf Hauptansichten (Live Telemetrie, Kurven Studio, Totzonen, Polling Benchmark, OBS Overlay), Dark & Light Mode Umschalter sowie Farb und Typografie Tokens.</p>
+        </div>
+        <span class="card-link">Öffnen: 04_UI_UX_Design_Showcase.html →</span>
+      </a>
+
+      <a class="card" href="01_Analyse_StickLabs_3_8_0_0.md">
+        <div>
+          <div class="card-num">01 · ANALYSE</div>
+          <h2>Bestandsaufnahme Stick Labs 3.8.0.0</h2>
+          <p>Nachweisbare Paketdaten, Funktionen, Benutzeroberfläche, klare Trennung von Fakten und Vermutungen sowie Stärken und Schwächen.</p>
+        </div>
+        <span class="card-link">01_Analyse_StickLabs_3_8_0_0.md →</span>
+      </a>
+
+      <a class="card" href="02_Produktkonzept_StickLabsRevolution.md">
+        <div>
+          <div class="card-num">02 · PRODUKTKONZEPT</div>
+          <h2>Vision, Wertmatrix & Hardware Strategie</h2>
+          <p>Eigenständige Positionierung, bewertete Funktionsmodule (P0 bis P2), bewusste Ausschlüsse und zweistufiges Universal plus Adapter Modell.</p>
+        </div>
+        <span class="card-link">02_Produktkonzept_StickLabsRevolution.md →</span>
+      </a>
+
+      <a class="card" href="03_UI_UX_Designkonzept.md">
+        <div>
+          <div class="card-num">03 · DESIGN SPEZIFIKATION</div>
+          <h2>UI/UX Spezifikation & Komponenten</h2>
+          <p>Farbwerte mit WCAG Kontrastprüfung, Typografie Skala, 4px/8px Grid, Icon System, Mikro Interaktionen und Detailaufbau aller 7 Ansichten.</p>
+        </div>
+        <span class="card-link">03_UI_UX_Designkonzept.md →</span>
+      </a>
+
+      <a class="card" href="05_Technische_Architektur.md">
+        <div>
+          <div class="card-num">05 · ARCHITEKTUR</div>
+          <h2>Technische Architektur & Windows Produkt</h2>
+          <p>Objektiver Technologievergleich (.NET 10 + WebView2 vs. Electron/Tauri/WPF), 8000 Hz QPC Messpipeline, Sicherheit, Logging und Windows Installer.</p>
+        </div>
+        <span class="card-link">05_Technische_Architektur.md →</span>
+      </a>
+
+      <a class="card" href="06_Entwicklungsplan_Roadmap.md">
+        <div>
+          <div class="card-num">06 · ROADMAP & QS</div>
+          <h2>Entwicklungsplan, Phasen & Testmatrix</h2>
+          <p>Phasen 0 bis 6 mit Prioritäten, messbaren Abnahmekriterien, automatisierten und Hardware Tests sowie Risiko Gegenmaßnahmen.</p>
+        </div>
+        <span class="card-link">06_Entwicklungsplan_Roadmap.md →</span>
+      </a>
+    </section>
+
+    <div class="download-box">
+      <div>
+        <strong style="display: block; font-size: 14px;">Vollständiges Konzeptpaket als ZIP Archiv</strong>
+        <span style="font-size: 12.5px; color: var(--text-2);">Enthält alle Markdown Dokumente, das interaktive UI/UX Designboard und dieses Inhaltsverzeichnis.</span>
+      </div>
+      <a class="download-btn" href="StickLabsRevolution_Konzeptpaket_v1.0.zip" download>ZIP herunterladen (StickLabsRevolution_Konzeptpaket_v1.0.zip)</a>
+    </div>
+  </div>
+</body>
+</html>
