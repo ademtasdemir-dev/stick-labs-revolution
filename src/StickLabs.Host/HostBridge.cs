@@ -35,6 +35,7 @@ internal sealed class HostBridge
     private readonly AimLabService _aimLab;
     private readonly GameWatcherService _gameWatcher;
     private readonly string _reportsDir;
+    private readonly string _hwBackupsDir;
 
     private IReadOnlyList<ControllerDeviceInfo> _devices = [];
     private ControllerDeviceInfo? _selectedDevice;
@@ -66,6 +67,12 @@ internal sealed class HostBridge
             "StickLabsRevolution",
             "Reports");
         Directory.CreateDirectory(_reportsDir);
+
+        _hwBackupsDir = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            "StickLabsRevolution",
+            "hardware_backups");
+        Directory.CreateDirectory(_hwBackupsDir);
 
         RefreshDevicesInternal();
     }
@@ -123,6 +130,10 @@ internal sealed class HostBridge
                 "saveGameRule" => SaveGameRule(req.Payload),
                 "deleteGameRule" => DeleteGameRule(req.Payload),
                 "scanRunningProcesses" => new { processes = GameWatcherService.ScanRunningProcessNames() },
+                "readOnboardSlot" => ReadOnboardSlot(req.Payload),
+                "writeOnboardSlot" => WriteOnboardSlot(req.Payload),
+                "listHardwareBackups" => ListHardwareBackups(),
+                "restoreHardwareBackup" => RestoreHardwareBackup(req.Payload),
                 _ => throw new InvalidOperationException($"Unbekannter Befehl: {req.Command}")
             };
 
@@ -137,7 +148,7 @@ internal sealed class HostBridge
 
     private object BuildBootstrap() => new
     {
-        appVersion = "0.2.0",
+        appVersion = "1.0.0",
         devices = _devices,
         selectedDeviceId = _selectedDevice?.Id,
         presets = CurveMathEngine.GetBuiltInPresets(),
@@ -146,8 +157,9 @@ internal sealed class HostBridge
         lastBenchmark = _lastBenchmark,
         aimSessions = _aimLab.ListSessions(),
         gameWatcher = _gameWatcher.GetStatus(),
+        hardwareBackups = ListHardwareBackupFiles(),
         overlay = new { isRunning = _overlay.IsRunning, url = _overlay.OverlayUrl },
-        paths = new { profiles = _vault.ProfilesDirectory, reports = _reportsDir, logs = _logger.LogDirectory }
+        paths = new { profiles = _vault.ProfilesDirectory, reports = _reportsDir, logs = _logger.LogDirectory, hardwareBackups = _hwBackupsDir }
     };
 
     private object SelectDevice(JsonElement? payload)
@@ -271,6 +283,7 @@ internal sealed class HostBridge
         {
             "profiles" => _vault.ProfilesDirectory,
             "logs" => _logger.LogDirectory,
+            "backups" => _hwBackupsDir,
             _ => _reportsDir
         };
         Directory.CreateDirectory(dir);
@@ -334,6 +347,61 @@ internal sealed class HostBridge
     {
         string id = payload?.TryGetProperty("id", out var p) == true ? (p.GetString() ?? "") : "";
         return _gameWatcher.DeleteRule(id);
+    }
+
+    private object ReadOnboardSlot(JsonElement? payload)
+    {
+        if (_selectedDevice is null)
+            throw new InvalidOperationException("Kein Controller verbunden.");
+        int slot = payload?.TryGetProperty("slot", out var s) == true ? s.GetInt32() : 1;
+        var config = _adapters.ReadOnboardSlot(_selectedDevice.VendorId, _selectedDevice.ProductId, slot, out string message);
+        _logger.Info("Onboard", $"Read Slot {slot}: {message}");
+        return new { success = config is not null, message, config };
+    }
+
+    private object WriteOnboardSlot(JsonElement? payload)
+    {
+        if (_selectedDevice is null)
+            throw new InvalidOperationException("Kein Controller verbunden.");
+        if (payload is null)
+            throw new InvalidOperationException("Onboard Konfiguration fehlt.");
+
+        int slot = payload.Value.TryGetProperty("slot", out var s) ? s.GetInt32() : 1;
+        var desired = payload.Value.GetProperty("config").Deserialize<OnboardSlotConfig>(JsonOpts)
+            ?? throw new InvalidOperationException("Ungültige Onboard Konfigurationsdaten.");
+
+        var result = _adapters.WriteOnboardSlotWithBackup(
+            _selectedDevice.VendorId,
+            _selectedDevice.ProductId,
+            slot,
+            desired,
+            _hwBackupsDir);
+
+        _logger.Info("Onboard", $"Write Slot {slot}: Success={result.Success}, Verified={result.VerifiedAfterWrite}, Backup={result.BackupFilePath}");
+        return new { result, hardwareBackups = ListHardwareBackupFiles() };
+    }
+
+    private object ListHardwareBackups() => new { hardwareBackups = ListHardwareBackupFiles() };
+
+    private IReadOnlyList<object> ListHardwareBackupFiles()
+    {
+        if (!Directory.Exists(_hwBackupsDir)) return [];
+        return Directory.EnumerateFiles(_hwBackupsDir, "*.json")
+            .Select(f => new FileInfo(f))
+            .OrderByDescending(f => f.LastWriteTimeUtc)
+            .Take(30)
+            .Select(f => (object)new { name = f.Name, path = f.FullName, createdUtc = f.LastWriteTimeUtc, sizeBytes = f.Length })
+            .ToList();
+    }
+
+    private object RestoreHardwareBackup(JsonElement? payload)
+    {
+        if (_selectedDevice is null)
+            throw new InvalidOperationException("Kein Controller verbunden.");
+        string path = payload?.TryGetProperty("path", out var p) == true ? (p.GetString() ?? "") : "";
+        var result = _adapters.RestoreOnboardBackup(_selectedDevice.VendorId, _selectedDevice.ProductId, path);
+        _logger.Info("Onboard", $"Restore Backup ({path}): Success={result.Success} | {result.Message}");
+        return result;
     }
 
     private static string Serialize(object obj) => JsonSerializer.Serialize(obj, JsonOpts);

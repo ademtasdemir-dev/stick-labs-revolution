@@ -17,6 +17,9 @@ import type {
   GameProfileRule,
   GameWatcherStatus,
   HardwareAuditReport,
+  HardwareBackupFile,
+  OnboardSlotConfig,
+  OnboardWriteResult,
   PollingBenchmarkResult,
   ProfileDiffItem,
   StickCurveConfig,
@@ -144,6 +147,14 @@ export function App() {
   const [newRuleProc, setNewRuleProc] = useState('');
   const [newRuleProfileId, setNewRuleProfileId] = useState('');
 
+  // Phase 4: GameSir G7 Pro 8K Onboard Sync state
+  const [onboardSlot, setOnboardSlot] = useState(1);
+  const [onboardPollingHz, setOnboardPollingHz] = useState(8000);
+  const [onboardTraj, setOnboardTraj] = useState<'Circle' | 'Raw'>('Circle');
+  const [onboardBusy, setOnboardBusy] = useState(false);
+  const [lastOnboardConfig, setLastOnboardConfig] = useState<OnboardSlotConfig | null>(null);
+  const [hardwareBackups, setHardwareBackups] = useState<HardwareBackupFile[]>([]);
+
   const t = translations[lang];
 
   const notify = useCallback((msg: string) => {
@@ -173,6 +184,7 @@ export function App() {
         if (data.lastBenchmark) setBenchResult(data.lastBenchmark);
         if (data.aimSessions) setAimSessions(data.aimSessions);
         if (data.gameWatcher) setWatcher(data.gameWatcher);
+        if (data.hardwareBackups) setHardwareBackups(data.hardwareBackups);
         if (data.profiles.length > 0) setNewRuleProfileId(data.profiles[0].id);
         setOverlayState(data.overlay);
       })
@@ -491,6 +503,76 @@ export function App() {
       notify('Spielregel entfernt.');
     } catch (e) {
       notify((e as Error).message);
+    }
+  };
+
+  const handleReadOnboard = async () => {
+    setOnboardBusy(true);
+    try {
+      const res = await invokeHost<{ success: boolean; message: string; config: OnboardSlotConfig | null }>('readOnboardSlot', {
+        slot: onboardSlot,
+      });
+      if (res.success && res.config) {
+        setLastOnboardConfig(res.config);
+        setLeftCurve(res.config.leftCurve);
+        setRightCurve(res.config.rightCurve);
+        setLtThreshold(res.config.leftTriggerThreshold);
+        setRtThreshold(res.config.rightTriggerThreshold);
+        setOnboardPollingHz(res.config.pollingRateHz);
+        setOnboardTraj(res.config.rightStickTrajectory);
+      }
+      notify(res.message);
+    } catch (e) {
+      notify((e as Error).message);
+    } finally {
+      setOnboardBusy(false);
+    }
+  };
+
+  const handleWriteOnboard = async () => {
+    setOnboardBusy(true);
+    try {
+      const desired: OnboardSlotConfig = {
+        slot: onboardSlot,
+        pollingRateHz: onboardPollingHz,
+        leftCurve,
+        rightCurve,
+        leftTriggerThreshold: ltThreshold,
+        rightTriggerThreshold: rtThreshold,
+        leftStickTrajectory: onboardTraj,
+        rightStickTrajectory: onboardTraj,
+        rawSnapshotHex: '',
+        readUtc: new Date().toISOString(),
+      };
+      const res = await invokeHost<{ result: OnboardWriteResult; hardwareBackups: HardwareBackupFile[] }>('writeOnboardSlot', {
+        slot: onboardSlot,
+        config: desired,
+      });
+      if (res.hardwareBackups) setHardwareBackups(res.hardwareBackups);
+      if (res.result.verifiedConfig) setLastOnboardConfig(res.result.verifiedConfig);
+      notify(res.result.message);
+    } catch (e) {
+      notify((e as Error).message);
+    } finally {
+      setOnboardBusy(false);
+    }
+  };
+
+  const handleRestoreBackup = async (path: string) => {
+    setOnboardBusy(true);
+    try {
+      const res = await invokeHost<OnboardWriteResult>('restoreHardwareBackup', { path });
+      if (res.verifiedConfig) {
+        setLastOnboardConfig(res.verifiedConfig);
+        setLeftCurve(res.verifiedConfig.leftCurve);
+        setRightCurve(res.verifiedConfig.rightCurve);
+        setOnboardPollingHz(res.verifiedConfig.pollingRateHz);
+      }
+      notify(res.message);
+    } catch (e) {
+      notify((e as Error).message);
+    } finally {
+      setOnboardBusy(false);
     }
   };
 
@@ -1464,7 +1546,7 @@ export function App() {
                 <div className="panel">
                   <div className="panel-head">
                     <span className="panel-title">Audit Ergebnis (Fail Closed)</span>
-                    <span className="badge badge-ok mono">Read Only Sicher</span>
+                    <span className="badge badge-ok mono">Pre Write Backup Pflicht</span>
                   </div>
                   {auditReport ? (
                     <div className="metric-list mono">
@@ -1473,7 +1555,7 @@ export function App() {
                       <div className="metric-row"><span>VID / PID</span><strong>{auditReport.vidPid}</strong></div>
                       <div className="metric-row"><span>Vendor HID Kanal</span><strong>{auditReport.vendorChannelDetected ? 'Erkannt' : 'Nicht vorhanden'}</strong></div>
                       <div className="metric-row"><span>Report Längen (In/Out/Feat)</span><strong>{auditReport.inputReportBytes}B / {auditReport.outputReportBytes}B / {auditReport.featureReportBytes}B</strong></div>
-                      <div className="metric-row"><span>Onboard Schreibzugriff</span><strong>{auditReport.onboardWriteEnabled ? 'Freigegeben' : 'Gesperrt (Phase 4)'}</strong></div>
+                      <div className="metric-row"><span>Onboard Read/Write</span><strong>{auditReport.onboardWriteEnabled ? 'Verifiziert freigegeben' : 'Fail Closed gesperrt'}</strong></div>
                       <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 6, fontFamily: 'var(--font-ui)' }}>
                         {auditReport.safetyNotice}
                       </div>
@@ -1483,6 +1565,92 @@ export function App() {
                       Klicke auf <strong>Read Only Audit ausführen</strong>, um die HID Report Deskriptoren und Vendor Kanäle des aktiven Controllers ohne Schreibzugriff zu prüfen.
                     </p>
                   )}
+                </div>
+              </div>
+
+              <div className="grid-2" style={{ marginTop: 16 }}>
+                <div className="panel">
+                  <div className="panel-head">
+                    <span className="panel-title">GameSir 8K Onboard Speicher Sync (64B HID · 0xFFF0)</span>
+                    <span className={`badge ${activeDevice?.capabilities.supportsOnboardWrite ? 'badge-ok' : 'badge-warn'} mono`}>
+                      {activeDevice?.capabilities.supportsOnboardWrite ? 'BEREIT' : 'UNIVERSAL MODUS'}
+                    </span>
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10, marginBottom: 14 }}>
+                    <div>
+                      <div className="kpi-label">Hardware Slot</div>
+                      <select className="select-input mono" value={onboardSlot} onChange={(e) => setOnboardSlot(Number(e.target.value))}>
+                        {[1, 2, 3, 4].map((s) => <option key={s} value={s}>Slot {s}</option>)}
+                      </select>
+                    </div>
+                    <div>
+                      <div className="kpi-label">Polling Rate</div>
+                      <select className="select-input mono" value={onboardPollingHz} onChange={(e) => setOnboardPollingHz(Number(e.target.value))}>
+                        {[250, 500, 1000, 2000, 4000, 8000].map((hz) => <option key={hz} value={hz}>{hz} Hz</option>)}
+                      </select>
+                    </div>
+                    <div>
+                      <div className="kpi-label">Stick Trajektorie</div>
+                      <select className="select-input" value={onboardTraj} onChange={(e) => setOnboardTraj(e.target.value as 'Circle' | 'Raw')}>
+                        <option value="Circle">Circle (Rund)</option>
+                        <option value="Raw">Raw (Quadrat)</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 12 }}>
+                    <button
+                      className="btn"
+                      type="button"
+                      disabled={onboardBusy || !activeDevice?.capabilities.supportsOnboardRead}
+                      onClick={handleReadOnboard}
+                    >
+                      Vom Controller lesen (Slot {onboardSlot})
+                    </button>
+                    <button
+                      className="btn btn-primary"
+                      type="button"
+                      disabled={onboardBusy || !activeDevice?.capabilities.supportsOnboardWrite}
+                      onClick={handleWriteOnboard}
+                    >
+                      Auf Controller schreiben (mit Backup & Verify)
+                    </button>
+                  </div>
+
+                  {lastOnboardConfig && (
+                    <div className="metric-list mono">
+                      <div className="metric-row"><span>Zuletzt verifizierter Slot</span><strong>Slot {lastOnboardConfig.slot} · {lastOnboardConfig.pollingRateHz} Hz</strong></div>
+                      <div className="metric-row"><span>Onboard Totzonen (L / R)</span><strong>{lastOnboardConfig.leftCurve.innerDeadzone}% / {lastOnboardConfig.rightCurve.innerDeadzone}%</strong></div>
+                      <div className="metric-row"><span>Raw Snapshot</span><strong style={{ fontSize: 10.5, maxWidth: 280, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{lastOnboardConfig.rawSnapshotHex}</strong></div>
+                    </div>
+                  )}
+                </div>
+
+                <div className="panel">
+                  <div className="panel-head">
+                    <span className="panel-title">Automatische Pre Write Hardware Backups ({hardwareBackups.length})</span>
+                    <button className="btn" type="button" onClick={() => invokeHost('openFolder', { kind: 'backups' })}>Ordner öffnen</button>
+                  </div>
+                  <div className="metric-list mono" style={{ maxHeight: 220, overflowY: 'auto' }}>
+                    {hardwareBackups.length === 0 ? (
+                      <div className="metric-row"><span>Noch kein Hardware Backup erstellt</span><strong>Wird vor jedem Write angelegt</strong></div>
+                    ) : (
+                      hardwareBackups.map((b) => (
+                        <div key={b.path} className="metric-row">
+                          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 260 }}>{b.name}</span>
+                          <button
+                            className="btn"
+                            type="button"
+                            disabled={onboardBusy || !activeDevice?.capabilities.supportsOnboardWrite}
+                            onClick={() => handleRestoreBackup(b.path)}
+                          >
+                            Wiederherstellen
+                          </button>
+                        </div>
+                      ))
+                    )}
+                  </div>
                 </div>
               </div>
             </>

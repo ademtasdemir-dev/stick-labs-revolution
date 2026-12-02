@@ -1,3 +1,4 @@
+using StickLabs.Adapters;
 using StickLabs.Core.AimLab;
 using StickLabs.Core.Benchmarks;
 using StickLabs.Core.Curves;
@@ -218,5 +219,44 @@ public sealed class CoreEngineTests
         {
             if (Directory.Exists(tempDir)) Directory.Delete(tempDir, recursive: true);
         }
+    }
+
+    [Fact]
+    public void GameSir8KProtocol_EncodesDecodesPacketsDeadzonesAnd5PtCurves()
+    {
+        // Read & Write 64-byte framing
+        byte[] readPkt = GameSirG7Pro8KProtocol.BuildReadPacket(1, GameSirG7Pro8KProtocol.RegPollRate, 1);
+        Assert.Equal(64, readPkt.Length);
+        Assert.Equal(0x0F, readPkt[0]);
+        Assert.Equal(0x04, readPkt[1]);
+        Assert.Equal(0x01, readPkt[2]);
+        Assert.Equal(0x00, readPkt[3]);
+        Assert.Equal(0x2E, readPkt[4]);
+        Assert.Equal(0x01, readPkt[5]);
+
+        byte[] replyPkt = (byte[])readPkt.Clone();
+        replyPkt[6] = 0x05; // 8000 Hz
+        Assert.True(GameSirG7Pro8KProtocol.TryParseReadReply(replyPkt, 1, 0x002E, 1, out byte[] pollData));
+        Assert.Equal(8000, GameSirG7Pro8KProtocol.DecodePollingRate(pollData[0]));
+        Assert.Equal(5, GameSirG7Pro8KProtocol.EncodePollingRate(8000));
+
+        // 16-bit Big Endian percent*10 deadzone roundtrip
+        byte[] dz = GameSirG7Pro8KProtocol.EncodeDeadzoneWide(2.5);
+        Assert.Equal(new byte[] { 0x00, 0x19 }, dz); // 25 = 0x0019
+        Assert.Equal(2.5, GameSirG7Pro8KProtocol.DecodeDeadzoneWide(dz[0], dz[1]), 1);
+
+        byte[] dzMax = GameSirG7Pro8KProtocol.EncodeDeadzoneWide(98.5);
+        Assert.Equal(98.5, GameSirG7Pro8KProtocol.DecodeDeadzoneWide(dzMax[0], dzMax[1]), 1);
+
+        // 14-byte 5-point stick curve roundtrip
+        var dynS2 = CurveMathEngine.GetBuiltInPresets()[1];
+        byte[] curveBytes = GameSirG7Pro8KProtocol.EncodeStickCurve5Pt(dynS2);
+        Assert.Equal(14, curveBytes.Length);
+        Assert.Equal(0x03, curveBytes[0]);
+        Assert.Equal(0x64, curveBytes[1]);
+
+        var decoded = GameSirG7Pro8KProtocol.DecodeStickCurve5Pt(curveBytes, 2.5, 98.5, 0.0, "Decoded");
+        Assert.Equal(7, decoded.Points.Count); // 0 + 5 interior + 100
+        Assert.Equal(2.5, decoded.InnerDeadzone, 1);
     }
 }

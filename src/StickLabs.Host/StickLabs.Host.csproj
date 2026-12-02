@@ -7,11 +7,12 @@
     <Nullable>enable</Nullable>
     <AssemblyName>StickLabsRevolution</AssemblyName>
     <RootNamespace>StickLabs.Host</RootNamespace>
-    <Version>0.2.0</Version>
+    <Version>1.0.0</Version>
     <Product>STICK LABS REVOLUTION</Product>
     <Company>STICK LABS REVOLUTION</Company>
     <Description>Precision Controller Telemetry, Polling Benchmark and Tuning Studio</Description>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>app.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3124.44" />

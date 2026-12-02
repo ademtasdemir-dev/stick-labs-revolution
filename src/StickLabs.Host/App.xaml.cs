@@ -60,12 +60,22 @@ public partial class App : Application
                 .Where(a => a is not null)
                 .ToList();
 
+            object? onboardSlot1 = null;
+            string onboardReadStatus = "nicht angefordert";
+            if (args.Any(a => a.Equals("--probe-onboard", StringComparison.OrdinalIgnoreCase)) && devices.Count > 0)
+            {
+                var dev = devices[0];
+                onboardSlot1 = adapters.ReadOnboardSlot(dev.VendorId, dev.ProductId, 1, out onboardReadStatus);
+            }
+
             var payload = new
             {
                 timestampUtc = DateTimeOffset.UtcNow,
                 deviceCount = devices.Count,
                 devices,
                 audits,
+                onboardReadStatus,
+                onboardSlot1,
                 wwwrootExists = File.Exists(Path.Combine(AppContext.BaseDirectory, "wwwroot", "index.html"))
             };
 

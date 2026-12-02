@@ -1,0 +1,45 @@
+{
+  "timestampUtc": "2026-12-02T02:03:57.2445113+00:00",
+  "deviceCount": 1,
+  "devices": [
+    {
+      "id": "37D7:2401",
+      "name": "Controller (Flydigi Vader 5 Pro)",
+      "vendorId": 14295,
+      "productId": 9217,
+      "vidHex": "0x37D7",
+      "pidHex": "0x2401",
+      "transport": "USB HID / XInput",
+      "xInputSlot": 0,
+      "isConnected": true,
+      "capabilities": {
+        "hasUniversalTelemetry": true,
+        "hasVendorHidChannel": true,
+        "supportsOnboardRead": false,
+        "supportsOnboardWrite": false,
+        "supportsPollingRateConfig": false,
+        "maxPollingRateHz": 1000,
+        "adapterName": "Universal Windows Input Adapter",
+        "vendorChannelPath": "\\\\?\\HID#VID_37D7\u0026PID_2401\u0026MI_03#9\u00262287dc91\u00260\u00260000#{4d1e55b2-f16f-11cf-88cb-001111000030}",
+        "statusSummary": "Universal Modus: Live Telemetrie, Circularity, Polling Benchmark, Kurven Simulation \u0026 OBS Overlay aktiv"
+      }
+    }
+  ],
+  "audits": [
+    {
+      "adapterId": "universal-win32-v1",
+      "deviceName": "Controller (Flydigi Vader 5 Pro)",
+      "vidPid": "VID_37D7 / PID_2401",
+      "vendorChannelDetected": true,
+      "vendorChannelPath": "\\\\?\\HID#VID_37D7\u0026PID_2401\u0026MI_03#9\u00262287dc91\u00260\u00260000#{4d1e55b2-f16f-11cf-88cb-001111000030}",
+      "inputReportBytes": 15,
+      "outputReportBytes": 0,
+      "featureReportBytes": 0,
+      "onboardWriteEnabled": false,
+      "safetyNotice": "Universeller Diagnose Modus aktiv. Alle Mess, Kurven Simulations und OBS Overlay Funktionen stehen ohne Treiber\u00E4nderungen bereit."
+    }
+  ],
+  "onboardReadStatus": "nicht angefordert",
+  "onboardSlot1": null,
+  "wwwrootExists": true
+}

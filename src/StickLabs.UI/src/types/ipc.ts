@@ -196,6 +196,36 @@ export interface GameWatcherStatus {
   rules: GameProfileRule[];
 }
 
+export interface OnboardSlotConfig {
+  slot: number;
+  pollingRateHz: number;
+  leftCurve: StickCurveConfig;
+  rightCurve: StickCurveConfig;
+  leftTriggerThreshold: number;
+  rightTriggerThreshold: number;
+  leftStickTrajectory: 'Circle' | 'Raw';
+  rightStickTrajectory: 'Circle' | 'Raw';
+  rawSnapshotHex: string;
+  readUtc: string;
+}
+
+export interface OnboardWriteResult {
+  success: boolean;
+  slot: number;
+  verifiedAfterWrite: boolean;
+  rolledBack: boolean;
+  backupFilePath: string | null;
+  message: string;
+  verifiedConfig: OnboardSlotConfig | null;
+}
+
+export interface HardwareBackupFile {
+  name: string;
+  path: string;
+  createdUtc: string;
+  sizeBytes: number;
+}
+
 export interface BootstrapData {
   appVersion: string;
   devices: ControllerDeviceInfo[];
@@ -206,8 +236,9 @@ export interface BootstrapData {
   lastBenchmark: PollingBenchmarkResult | null;
   aimSessions: AimSessionRecord[];
   gameWatcher: GameWatcherStatus;
+  hardwareBackups: HardwareBackupFile[];
   overlay: { isRunning: boolean; url: string };
-  paths: { profiles: string; reports: string; logs: string };
+  paths: { profiles: string; reports: string; logs: string; hardwareBackups?: string };
 }
 
 export interface TelemetryTickPayload {

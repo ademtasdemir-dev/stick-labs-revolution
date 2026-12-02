@@ -1,43 +1,45 @@
 {
-  "timestampUtc": "2026-12-02T01:03:09.4712284+00:00",
+  "timestampUtc": "2026-12-02T01:55:26.2072415+00:00",
   "deviceCount": 1,
   "devices": [
     {
-      "id": "3537:10B7",
-      "name": "GameSir G7 Pro 8K (PC / CE)",
-      "vendorId": 13623,
-      "productId": 4279,
-      "vidHex": "0x3537",
-      "pidHex": "0x10B7",
+      "id": "37D7:2401",
+      "name": "Controller (Flydigi Vader 5 Pro)",
+      "vendorId": 14295,
+      "productId": 9217,
+      "vidHex": "0x37D7",
+      "pidHex": "0x2401",
       "transport": "USB HID / XInput",
       "xInputSlot": 0,
       "isConnected": true,
       "capabilities": {
         "hasUniversalTelemetry": true,
         "hasVendorHidChannel": true,
-        "supportsOnboardRead": true,
+        "supportsOnboardRead": false,
         "supportsOnboardWrite": false,
         "supportsPollingRateConfig": false,
-        "maxPollingRateHz": 8000,
-        "adapterName": "GameSir HID Adapter (VID 0x3537)",
-        "vendorChannelPath": "\\\\?\\HID#VID_3537\u0026PID_10B7\u0026MI_01\u0026Col04#8\u002626a92681\u00260\u00260003#{4d1e55b2-f16f-11cf-88cb-001111000030}",
-        "statusSummary": "Vendor HID erkannt (UsagePage 0xFFF0, 64B Report) \u00B7 Read Only Audit aktiv"
+        "maxPollingRateHz": 1000,
+        "adapterName": "Universal Windows Input Adapter",
+        "vendorChannelPath": "\\\\?\\HID#VID_37D7\u0026PID_2401\u0026MI_03#9\u00262287dc91\u00260\u00260000#{4d1e55b2-f16f-11cf-88cb-001111000030}",
+        "statusSummary": "Universal Modus: Live Telemetrie, Circularity, Polling Benchmark, Kurven Simulation \u0026 OBS Overlay aktiv"
       }
     }
   ],
   "audits": [
     {
-      "adapterId": "gamesir-hid-v1",
-      "deviceName": "GameSir G7 Pro 8K (PC / CE)",
-      "vidPid": "VID_3537 / PID_10B7",
+      "adapterId": "universal-win32-v1",
+      "deviceName": "Controller (Flydigi Vader 5 Pro)",
+      "vidPid": "VID_37D7 / PID_2401",
       "vendorChannelDetected": true,
-      "vendorChannelPath": "\\\\?\\HID#VID_3537\u0026PID_10B7\u0026MI_01\u0026Col04#8\u002626a92681\u00260\u00260003#{4d1e55b2-f16f-11cf-88cb-001111000030}",
-      "inputReportBytes": 64,
-      "outputReportBytes": 64,
+      "vendorChannelPath": "\\\\?\\HID#VID_37D7\u0026PID_2401\u0026MI_03#9\u00262287dc91\u00260\u00260000#{4d1e55b2-f16f-11cf-88cb-001111000030}",
+      "inputReportBytes": 15,
+      "outputReportBytes": 0,
       "featureReportBytes": 0,
       "onboardWriteEnabled": false,
-      "safetyNotice": "Vendor HID Steuerkanal lokal erkannt. Schreibzugriff bleibt im Fail Closed Modus bis zur expliziten Phase 4 Verifikation gesperrt; kein Risiko f\u00FCr Onboard Speicher."
+      "safetyNotice": "Universeller Diagnose Modus aktiv. Alle Mess, Kurven Simulations und OBS Overlay Funktionen stehen ohne Treiber\u00E4nderungen bereit."
     }
   ],
+  "onboardReadStatus": "Onboard Lesen wird f\u00FCr dieses Modell aktuell nicht unterst\u00FCtzt (Universal Modus).",
+  "onboardSlot1": null,
   "wwwrootExists": true
 }

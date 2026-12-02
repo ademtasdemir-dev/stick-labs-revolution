@@ -3,6 +3,7 @@ bin/
 obj/
 dist/
 out/
+publish/
 node_modules/
 *.user
 *.suo
