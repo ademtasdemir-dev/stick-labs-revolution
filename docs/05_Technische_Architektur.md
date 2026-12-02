@@ -65,7 +65,7 @@ Die Wahl des Technologie Stacks orientiert sich ausschließlich an den messbaren
 
 ## 3. Geplante Verzeichnis und Modulstruktur
 
-Die gesamte Entwicklung erfolgt isoliert im Projektverzeichnis `C:\Users\AdemTasdemir\Documents\Projekte\StickLabsRevolution`:
+Die gesamte Entwicklung erfolgt isoliert im eigenen Projektverzeichnis `StickLabsRevolution`:
 
 ```text
 StickLabsRevolution/

@@ -23,7 +23,7 @@
 ## 2. Detaillierter Phasenplan
 
 ### Phase 0: Fundament & Sicherungsstruktur (P0)
-* Initialisierung des Git Repositories in `C:\Users\AdemTasdemir\Documents\Projekte\StickLabsRevolution` mit `.gitignore` und ersten Backup Tag `v0.0-konzept`.
+* Initialisierung des Git Repositories im Projektordner `StickLabsRevolution` mit `.gitignore` und erstem Backup Tag `v0.0-konzept`.
 * Anlegen der modularen .NET 10 Projekte (`Host`, `Core`, `Hardware`, `Adapters`, `OverlayServer`, `Tests`) sowie des Vite + React + TypeScript UI Projekts (`StickLabs.UI`).
 * Einrichtung des WebView2 Hosts mit sauberer, typisierter IPC Brücke, dunkler nativer Windows Titelleiste und Serilog Protokollierung.
 

@@ -2,7 +2,7 @@
 
 **Zielsetzung:** Internationales Software Designstudio Niveau (orientiert an industrieller Präzisionsmesstechnik und modernen Pro Tools wie Linear, Raycast, Ableton und Teenage Engineering). Keine typische Neon Gamer Überladung, keine generische KI Dashboard Optik, keine unruhigen Kartenwüsten.
 
-> Eine interaktive visuelle Referenz dieses Designsystems liegt direkt im Projektordner unter [`04_UI_UX_Design_Showcase.html`](file:///C:/Users/AdemTasdemir/Documents/Projekte/StickLabsRevolution/docs/04_UI_UX_Design_Showcase.html).
+> Eine interaktive visuelle Referenz dieses Designsystems liegt direkt im Projektordner unter [`04_UI_UX_Design_Showcase.html`](./04_UI_UX_Design_Showcase.html).
 
 ---
 
