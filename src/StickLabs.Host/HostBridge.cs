@@ -2,8 +2,10 @@ using System.Diagnostics;
 using System.IO;
 using System.Text.Json;
 using StickLabs.Adapters;
+using StickLabs.Core.AimLab;
 using StickLabs.Core.Benchmarks;
 using StickLabs.Core.Curves;
+using StickLabs.Core.GameWatcher;
 using StickLabs.Core.Logging;
 using StickLabs.Core.Models;
 using StickLabs.Core.Profiles;
@@ -30,6 +32,8 @@ internal sealed class HostBridge
     private readonly CircularityAnalyzer _circularity;
     private readonly ProfileVaultService _vault;
     private readonly ObsOverlayServer _overlay;
+    private readonly AimLabService _aimLab;
+    private readonly GameWatcherService _gameWatcher;
     private readonly string _reportsDir;
 
     private IReadOnlyList<ControllerDeviceInfo> _devices = [];
@@ -43,7 +47,9 @@ internal sealed class HostBridge
         PollingBenchmarkEngine benchmark,
         CircularityAnalyzer circularity,
         ProfileVaultService vault,
-        ObsOverlayServer overlay)
+        ObsOverlayServer overlay,
+        AimLabService aimLab,
+        GameWatcherService gameWatcher)
     {
         _logger = logger;
         _adapters = adapters;
@@ -52,6 +58,8 @@ internal sealed class HostBridge
         _circularity = circularity;
         _vault = vault;
         _overlay = overlay;
+        _aimLab = aimLab;
+        _gameWatcher = gameWatcher;
 
         _reportsDir = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments),
@@ -107,6 +115,14 @@ internal sealed class HostBridge
                 "diffProfiles" => DiffProfiles(req.Payload),
                 "toggleOverlayServer" => ToggleOverlay(req.Payload),
                 "openFolder" => OpenFolder(req.Payload),
+                "recordAimSession" => RecordAimSession(req.Payload),
+                "clearAimSessions" => ClearAimSessions(),
+                "compareAimCurves" => CompareAimCurves(req.Payload),
+                "exportAimSessions" => ExportAimSessions(),
+                "toggleGameWatcher" => ToggleGameWatcher(req.Payload),
+                "saveGameRule" => SaveGameRule(req.Payload),
+                "deleteGameRule" => DeleteGameRule(req.Payload),
+                "scanRunningProcesses" => new { processes = GameWatcherService.ScanRunningProcessNames() },
                 _ => throw new InvalidOperationException($"Unbekannter Befehl: {req.Command}")
             };
 
@@ -121,13 +137,15 @@ internal sealed class HostBridge
 
     private object BuildBootstrap() => new
     {
-        appVersion = "0.1.0",
+        appVersion = "0.2.0",
         devices = _devices,
         selectedDeviceId = _selectedDevice?.Id,
         presets = CurveMathEngine.GetBuiltInPresets(),
         profiles = _vault.ListProfiles(),
         circularity = _circularity.GetSnapshot(),
         lastBenchmark = _lastBenchmark,
+        aimSessions = _aimLab.ListSessions(),
+        gameWatcher = _gameWatcher.GetStatus(),
         overlay = new { isRunning = _overlay.IsRunning, url = _overlay.OverlayUrl },
         paths = new { profiles = _vault.ProfilesDirectory, reports = _reportsDir, logs = _logger.LogDirectory }
     };
@@ -258,6 +276,64 @@ internal sealed class HostBridge
         Directory.CreateDirectory(dir);
         Process.Start(new ProcessStartInfo("explorer.exe", dir) { UseShellExecute = true });
         return new { opened = dir };
+    }
+
+    private object RecordAimSession(JsonElement? payload)
+    {
+        if (payload is null) throw new InvalidOperationException("Sitzungsdaten fehlen.");
+        var rec = payload.Value.Deserialize<AimSessionRecord>(JsonOpts)
+            ?? throw new InvalidOperationException("Ungültige Aim Sitzung.");
+        var saved = _aimLab.RecordSession(rec);
+        _logger.Info("AimLab", $"Drill gespeichert: {saved.DrillMode} ({saved.CurveName}) -> {saved.TimeOnTargetPercent}% ToT.");
+        return new { saved, sessions = _aimLab.ListSessions() };
+    }
+
+    private object ClearAimSessions()
+    {
+        _aimLab.ClearSessions();
+        return new { sessions = Array.Empty<AimSessionRecord>() };
+    }
+
+    private object CompareAimCurves(JsonElement? payload)
+    {
+        string curveA = payload?.TryGetProperty("curveA", out var a) == true ? (a.GetString() ?? "") : "";
+        string curveB = payload?.TryGetProperty("curveB", out var b) == true ? (b.GetString() ?? "") : "";
+        var comparison = AimLabService.CompareCurves(_aimLab.ListSessions(), curveA, curveB);
+        return new { comparison };
+    }
+
+    private object ExportAimSessions()
+    {
+        var sessions = _aimLab.ListSessions();
+        if (sessions.Count == 0)
+            throw new InvalidOperationException("Keine Aim Labor Sitzungen zum Export vorhanden.");
+
+        string path = Path.Combine(_reportsDir, $"AimLabReport_{DateTime.Now:yyyyMMdd_HHmmss}.csv");
+        File.WriteAllText(path, AimLabService.ExportCsv(sessions));
+        _logger.Info("AimLab", $"Aim Labor CSV exportiert: {path}");
+        return new { path };
+    }
+
+    private object ToggleGameWatcher(JsonElement? payload)
+    {
+        bool enable = payload?.TryGetProperty("enable", out var e) == true && e.GetBoolean();
+        var status = _gameWatcher.SetEnabled(enable);
+        _logger.Info("GameWatcher", enable ? "Spiel Profil Wächter aktiviert." : "Spiel Profil Wächter deaktiviert (0 % Last).");
+        return status;
+    }
+
+    private object SaveGameRule(JsonElement? payload)
+    {
+        if (payload is null) throw new InvalidOperationException("Regeldaten fehlen.");
+        var rule = payload.Value.Deserialize<GameProfileRule>(JsonOpts)
+            ?? throw new InvalidOperationException("Ungültige Spielregel.");
+        return _gameWatcher.SaveRule(rule);
+    }
+
+    private object DeleteGameRule(JsonElement? payload)
+    {
+        string id = payload?.TryGetProperty("id", out var p) == true ? (p.GetString() ?? "") : "";
+        return _gameWatcher.DeleteRule(id);
     }
 
     private static string Serialize(object obj) => JsonSerializer.Serialize(obj, JsonOpts);

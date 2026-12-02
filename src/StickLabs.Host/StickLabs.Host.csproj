@@ -7,7 +7,7 @@
     <Nullable>enable</Nullable>
     <AssemblyName>StickLabsRevolution</AssemblyName>
     <RootNamespace>StickLabs.Host</RootNamespace>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <Product>STICK LABS REVOLUTION</Product>
     <Company>STICK LABS REVOLUTION</Company>
     <Description>Precision Controller Telemetry, Polling Benchmark and Tuning Studio</Description>

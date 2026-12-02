@@ -7,7 +7,9 @@ using System.Windows.Interop;
 using System.Windows.Threading;
 using Microsoft.Web.WebView2.Core;
 using StickLabs.Adapters;
+using StickLabs.Core.AimLab;
 using StickLabs.Core.Benchmarks;
+using StickLabs.Core.GameWatcher;
 using StickLabs.Core.Profiles;
 using StickLabs.Hardware;
 using StickLabs.OverlayServer;
@@ -29,6 +31,8 @@ public partial class MainWindow : Window
     private readonly CircularityAnalyzer _circularity = new();
     private readonly AdapterRegistry _adapters = new();
     private readonly ProfileVaultService _vault = new();
+    private readonly AimLabService _aimLab = new();
+    private readonly GameWatcherService _gameWatcher = new();
     private readonly NativeInputEngine _inputEngine;
     private readonly ObsOverlayServer _overlayServer;
     private readonly HostBridge _bridge;
@@ -42,7 +46,17 @@ public partial class MainWindow : Window
 
         _inputEngine = new NativeInputEngine(App.Logger, _benchmark, _circularity);
         _overlayServer = new ObsOverlayServer(App.Logger, () => _inputEngine.LatestFrame);
-        _bridge = new HostBridge(App.Logger, _adapters, _inputEngine, _benchmark, _circularity, _vault, _overlayServer);
+        _bridge = new HostBridge(App.Logger, _adapters, _inputEngine, _benchmark, _circularity, _vault, _overlayServer, _aimLab, _gameWatcher);
+
+        _gameWatcher.ActiveGameChanged += rule =>
+        {
+            App.Logger.Info("GameWatcher", $"Spiel erkannt: {rule.GameTitle} ({rule.ProcessName}) -> Profil {rule.ProfileId}");
+            Dispatcher.BeginInvoke(() => PostEvent("activeGameChanged", new
+            {
+                rule,
+                status = _gameWatcher.GetStatus()
+            }));
+        };
 
         _inputEngine.BenchmarkCompleted += result =>
         {
@@ -192,6 +206,7 @@ public partial class MainWindow : Window
     private void OnClosed(object? sender, EventArgs e)
     {
         _uiTimer.Stop();
+        _gameWatcher.Dispose();
         _overlayServer.Dispose();
         _inputEngine.Dispose();
         App.Logger.Info("Host", "STICK LABS REVOLUTION sauber beendet (0 % Hintergrundlast).");

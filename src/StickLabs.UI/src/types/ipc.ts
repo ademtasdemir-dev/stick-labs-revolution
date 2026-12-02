@@ -144,6 +144,58 @@ export interface HardwareAuditReport {
   safetyNotice: string;
 }
 
+export interface AimSessionRecord {
+  id: string;
+  completedUtc: string;
+  drillMode: 'SmoothTrack' | 'ReactiveStrafe' | 'MicroFlick';
+  durationSeconds: number;
+  curveName: string;
+  curveShareCode: string;
+  sensitivity: number;
+  timeOnTargetPercent: number;
+  averageErrorPx: number;
+  longestHoldSeconds: number;
+  slipsPerMinute: number;
+  overshootCount: number;
+  sampleCount: number;
+}
+
+export interface AimCurveSummary {
+  curveName: string;
+  sessionCount: number;
+  avgTimeOnTargetPercent: number;
+  avgErrorPx: number;
+  avgLongestHoldSeconds: number;
+  avgSlipsPerMinute: number;
+}
+
+export interface AimAbComparison {
+  curveA: AimCurveSummary;
+  curveB: AimCurveSummary;
+  deltaTimeOnTargetPercent: number;
+  deltaErrorPx: number;
+  deltaSlipsPerMinute: number;
+  winnerSummary: string;
+}
+
+export interface GameProfileRule {
+  id: string;
+  gameTitle: string;
+  processName: string;
+  profileId: string;
+  enabled: boolean;
+  totalPlaytimeMinutes: number;
+  lastDetectedUtc: string | null;
+}
+
+export interface GameWatcherStatus {
+  isEnabled: boolean;
+  activeGameRuleId: string | null;
+  activeGameTitle: string | null;
+  activeProfileId: string | null;
+  rules: GameProfileRule[];
+}
+
 export interface BootstrapData {
   appVersion: string;
   devices: ControllerDeviceInfo[];
@@ -152,6 +204,8 @@ export interface BootstrapData {
   profiles: ControllerProfile[];
   circularity: CircularityAuditSnapshot;
   lastBenchmark: PollingBenchmarkResult | null;
+  aimSessions: AimSessionRecord[];
+  gameWatcher: GameWatcherStatus;
   overlay: { isRunning: boolean; url: string };
   paths: { profiles: string; reports: string; logs: string };
 }

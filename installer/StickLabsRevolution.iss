@@ -1,6 +1,6 @@
 ; STICK LABS REVOLUTION - Windows Installer Script (Inno Setup 6)
 #define MyAppName "STICK LABS REVOLUTION"
-#define MyAppVersion "0.1.0"
+#define MyAppVersion "0.2.0"
 #define MyAppPublisher "STICK LABS REVOLUTION"
 #define MyAppExeName "StickLabsRevolution.exe"
 

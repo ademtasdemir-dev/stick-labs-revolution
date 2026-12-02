@@ -1,16 +1,21 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { AimLabCanvas, type DrillMode } from './components/AimLabCanvas';
 import { CurveCanvas } from './components/CurveCanvas';
 import { PollingChart } from './components/PollingChart';
 import { StickOscilloscope } from './components/StickOscilloscope';
 import { type Lang, translations } from './i18n/translations';
 import { invokeHost, isWebViewHost, subscribeHostEvent } from './services/bridge';
 import type {
+  AimAbComparison,
+  AimSessionRecord,
   BenchmarkProgress,
   BootstrapData,
   CircularityAuditSnapshot,
   ControllerDeviceInfo,
   ControllerProfile,
   ControllerStateFrame,
+  GameProfileRule,
+  GameWatcherStatus,
   HardwareAuditReport,
   PollingBenchmarkResult,
   ProfileDiffItem,
@@ -18,7 +23,7 @@ import type {
   TelemetryTickPayload,
 } from './types/ipc';
 
-type NavView = 'live' | 'polling' | 'curves' | 'deadzones' | 'profiles' | 'overlay' | 'audit';
+type NavView = 'live' | 'polling' | 'aimlab' | 'curves' | 'deadzones' | 'profiles' | 'overlay' | 'watcher' | 'audit';
 
 const ALL_BUTTONS = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LS', 'RS', 'DPAD_UP', 'DPAD_DOWN', 'DPAD_LEFT', 'DPAD_RIGHT', 'BACK', 'START'];
 
@@ -115,6 +120,30 @@ export function App() {
   const [diffB, setDiffB] = useState('');
   const [diffItems, setDiffItems] = useState<ProfileDiffItem[]>([]);
 
+  // Phase 5: Aim & Tracking Lab state
+  const [aimDrill, setAimDrill] = useState<DrillMode>('SmoothTrack');
+  const [aimDuration, setAimDuration] = useState(20);
+  const [aimSens, setAimSens] = useState(4.5);
+  const [aimInvertY, setAimInvertY] = useState(false);
+  const [aimRunning, setAimRunning] = useState(false);
+  const [aimSessions, setAimSessions] = useState<AimSessionRecord[]>([]);
+  const [abCurveA, setAbCurveA] = useState('');
+  const [abCurveB, setAbCurveB] = useState('');
+  const [abComparison, setAbComparison] = useState<AimAbComparison | null>(null);
+
+  // Phase 5: Game Profile Watcher state
+  const [watcher, setWatcher] = useState<GameWatcherStatus>({
+    isEnabled: false,
+    activeGameRuleId: null,
+    activeGameTitle: null,
+    activeProfileId: null,
+    rules: [],
+  });
+  const [runningProcs, setRunningProcs] = useState<string[]>([]);
+  const [newRuleTitle, setNewRuleTitle] = useState('');
+  const [newRuleProc, setNewRuleProc] = useState('');
+  const [newRuleProfileId, setNewRuleProfileId] = useState('');
+
   const t = translations[lang];
 
   const notify = useCallback((msg: string) => {
@@ -142,6 +171,9 @@ export function App() {
         }
         setCircularity(data.circularity);
         if (data.lastBenchmark) setBenchResult(data.lastBenchmark);
+        if (data.aimSessions) setAimSessions(data.aimSessions);
+        if (data.gameWatcher) setWatcher(data.gameWatcher);
+        if (data.profiles.length > 0) setNewRuleProfileId(data.profiles[0].id);
         setOverlayState(data.overlay);
       })
       .catch((err) => notify(err.message));
@@ -160,11 +192,29 @@ export function App() {
       setDevices(ev.devices);
       notify(`Geräteliste aktualisiert (${ev.devices.length} erkannt)`);
     });
+    const u4 = subscribeHostEvent<{ rule: GameProfileRule; status: GameWatcherStatus }>('activeGameChanged', (ev) => {
+      setWatcher(ev.status);
+      setProfiles((currentProfiles) => {
+        const match = currentProfiles.find((p) => p.id === ev.rule.profileId);
+        if (match) {
+          setLeftCurve(match.leftCurve);
+          setRightCurve(match.rightCurve);
+          setLtThreshold(match.leftTriggerThreshold);
+          setRtThreshold(match.rightTriggerThreshold);
+          setProfileName(match.name);
+          notify(`Spiel erkannt (${ev.rule.gameTitle}) → Profil "${match.name}" aktiviert.`);
+        } else {
+          notify(`Spiel erkannt: ${ev.rule.gameTitle}`);
+        }
+        return currentProfiles;
+      });
+    });
 
     return () => {
       u1();
       u2();
       u3();
+      u4();
     };
   }, [notify]);
 
@@ -334,6 +384,116 @@ export function App() {
     }
   };
 
+  const handleAimComplete = useCallback(
+    async (record: AimSessionRecord) => {
+      if (!isWebViewHost()) {
+        setAimSessions((prev) => [record, ...prev]);
+        return;
+      }
+      try {
+        const res = await invokeHost<{ sessions: AimSessionRecord[] }>('recordAimSession', record);
+        setAimSessions(res.sessions);
+        notify(`Drill beendet: ${record.timeOnTargetPercent.toFixed(1)}% Time on Target (Ø ${record.averageErrorPx.toFixed(1)} px)`);
+      } catch (e) {
+        notify((e as Error).message);
+      }
+    },
+    [notify]
+  );
+
+  const handleAimStop = useCallback(() => setAimRunning(false), []);
+
+  const recordedCurveNames = useMemo(
+    () => Array.from(new Set(aimSessions.map((s) => s.curveName))),
+    [aimSessions]
+  );
+
+  const handleCompareAim = async () => {
+    if (!abCurveA || !abCurveB) return;
+    try {
+      const res = await invokeHost<{ comparison: AimAbComparison | null }>('compareAimCurves', {
+        curveA: abCurveA,
+        curveB: abCurveB,
+      });
+      setAbComparison(res.comparison);
+      if (!res.comparison) notify('Für beide gewählten Kurven wird mindestens je 1 Durchgang benötigt.');
+    } catch (e) {
+      notify((e as Error).message);
+    }
+  };
+
+  const handleExportAimCsv = async () => {
+    try {
+      const res = await invokeHost<{ path: string }>('exportAimSessions');
+      notify(`Aim Labor CSV exportiert: ${res.path}`);
+    } catch (e) {
+      notify((e as Error).message);
+    }
+  };
+
+  const handleToggleWatcher = async (enable: boolean) => {
+    try {
+      const st = await invokeHost<GameWatcherStatus>('toggleGameWatcher', { enable });
+      setWatcher(st);
+      notify(enable ? 'Spiel Profil Wächter aktiv (2,5s Intervall).' : 'Spiel Profil Wächter deaktiviert (0,0% Last).');
+    } catch (e) {
+      notify((e as Error).message);
+    }
+  };
+
+  const handleScanProcs = async () => {
+    try {
+      const res = await invokeHost<{ processes: string[] }>('scanRunningProcesses');
+      setRunningProcs(res.processes);
+      notify(`${res.processes.length} laufende Prozesse eingelesen.`);
+    } catch (e) {
+      notify((e as Error).message);
+    }
+  };
+
+  const handleSaveRule = async () => {
+    if (!newRuleProc.trim()) {
+      notify('Bitte einen Prozessnamen (z. B. cod) angeben.');
+      return;
+    }
+    try {
+      const st = await invokeHost<GameWatcherStatus>('saveGameRule', {
+        id: '',
+        gameTitle: newRuleTitle.trim() || newRuleProc.trim(),
+        processName: newRuleProc.trim(),
+        profileId: newRuleProfileId || profiles[0]?.id || '',
+        enabled: true,
+        totalPlaytimeMinutes: 0,
+        lastDetectedUtc: null,
+      });
+      setWatcher(st);
+      setNewRuleTitle('');
+      setNewRuleProc('');
+      notify('Spielregel gespeichert.');
+    } catch (e) {
+      notify((e as Error).message);
+    }
+  };
+
+  const handleToggleRuleEnabled = async (rule: GameProfileRule) => {
+    try {
+      const st = await invokeHost<GameWatcherStatus>('saveGameRule', { ...rule, enabled: !rule.enabled });
+      setWatcher(st);
+    } catch (e) {
+      notify((e as Error).message);
+    }
+  };
+
+  const handleDeleteRule = async (id: string) => {
+    try {
+      const st = await invokeHost<GameWatcherStatus>('deleteGameRule', { id });
+      setWatcher(st);
+      notify('Spielregel entfernt.');
+    } catch (e) {
+      notify((e as Error).message);
+    }
+  };
+
   const activeSet = useMemo(() => new Set(frame.activeButtons), [frame.activeButtons]);
 
   return (
@@ -404,6 +564,10 @@ export function App() {
                 <svg viewBox="0 0 24 24"><polyline points="22 12 18 12 15 20 9 4 6 12 2 12" /></svg>
                 {t.navPolling}
               </button>
+              <button className={`nav-btn ${view === 'aimlab' ? 'active' : ''}`} onClick={() => setView('aimlab')} type="button">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" /><circle cx="12" cy="12" r="3" /><path d="M12 2v4M12 18v4M2 12h4M18 12h4" /></svg>
+                {t.navAimLab}
+              </button>
             </div>
 
             <div className="nav-group">
@@ -427,6 +591,10 @@ export function App() {
               <button className={`nav-btn ${view === 'overlay' ? 'active' : ''}`} onClick={() => setView('overlay')} type="button">
                 <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2" /><path d="M8 21h8M12 18v3" /></svg>
                 {t.navOverlay}
+              </button>
+              <button className={`nav-btn ${view === 'watcher' ? 'active' : ''}`} onClick={() => setView('watcher')} type="button">
+                <svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" /><circle cx="12" cy="12" r="3" /></svg>
+                {t.navWatcher}
               </button>
               <button className={`nav-btn ${view === 'audit' ? 'active' : ''}`} onClick={() => setView('audit')} type="button">
                 <svg viewBox="0 0 24 24"><path d="M12 2l7 4v6c0 5-3.5 9-7 10-3.5-1-7-5-7-10V6l7-4z" /></svg>
@@ -1012,6 +1180,245 @@ export function App() {
                     <div className="metric-row"><span>Empfohlene Höhe</span><strong>240 px</strong></div>
                     <div className="metric-row"><span>Netzwerk Bindung</span><strong>Nur 127.0.0.1 (Lokal)</strong></div>
                     <div className="metric-row"><span>WebSocket Takt</span><strong>60 FPS Live</strong></div>
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
+
+          {/* VIEW 8: AIM & TRACKING LAB */}
+          {view === 'aimlab' && (
+            <>
+              <div className="view-head">
+                <div>
+                  <h1>{t.aimLabTitle}</h1>
+                  <p>{t.aimLabSub}</p>
+                </div>
+                <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+                  <div className="segmented">
+                    {(['SmoothTrack', 'ReactiveStrafe', 'MicroFlick'] as DrillMode[]).map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        disabled={aimRunning}
+                        className={`seg-btn ${aimDrill === m ? 'active' : ''}`}
+                        onClick={() => setAimDrill(m)}
+                      >
+                        {m === 'SmoothTrack' ? 'Smooth Track' : m === 'ReactiveStrafe' ? 'Reactive Strafe' : 'Micro Flick'}
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    className={`btn ${aimRunning ? 'btn-danger' : 'btn-primary'}`}
+                    type="button"
+                    onClick={() => setAimRunning((r) => !r)}
+                  >
+                    {aimRunning ? 'Drill stoppen' : `Drill starten (${aimDuration}s)`}
+                  </button>
+                </div>
+              </div>
+
+              <div className="panel" style={{ marginBottom: 16 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1.3fr 1fr 1fr 0.7fr', gap: 14, alignItems: 'end', marginBottom: 16 }}>
+                  <div>
+                    <div className="kpi-label">Aktive Rechte Stick Kurve (Direktwechsel)</div>
+                    <select
+                      className="select-input"
+                      disabled={aimRunning}
+                      value={rightCurve.name}
+                      onChange={(e) => {
+                        const found = presets.find((p) => p.name === e.target.value);
+                        if (found) setRightCurve({ ...found, innerDeadzone: rightCurve.innerDeadzone, outerDeadzone: rightCurve.outerDeadzone });
+                      }}
+                    >
+                      {!presets.some((p) => p.name === rightCurve.name) && (
+                        <option value={rightCurve.name}>{rightCurve.name}</option>
+                      )}
+                      {presets.map((p) => (
+                        <option key={p.name} value={p.name}>{p.name}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div>
+                    <div className="kpi-label">Sensitivität ({aimSens.toFixed(1)})</div>
+                    <input className="slider-input" type="range" min={1} max={10} step={0.5} value={aimSens}
+                      onChange={(e) => setAimSens(Number(e.target.value))} />
+                  </div>
+                  <div>
+                    <div className="kpi-label">Dauer</div>
+                    <div className="segmented">
+                      {[15, 20, 30].map((s) => (
+                        <button key={s} type="button" disabled={aimRunning} className={`seg-btn ${aimDuration === s ? 'active' : ''}`} onClick={() => setAimDuration(s)}>
+                          {s} s
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <label style={{ fontSize: 12, color: 'var(--text-secondary)', display: 'flex', gap: 6, alignItems: 'center', paddingBottom: 8 }}>
+                    <input type="checkbox" checked={aimInvertY} onChange={(e) => setAimInvertY(e.target.checked)} />
+                    Y Achse invertieren
+                  </label>
+                </div>
+
+                <AimLabCanvas
+                  rightStick={frame.rightStick}
+                  activeCurve={rightCurve}
+                  curveShareCode={shareCodeOut}
+                  drillMode={aimDrill}
+                  durationSeconds={aimDuration}
+                  sensitivity={aimSens}
+                  invertY={aimInvertY}
+                  running={aimRunning}
+                  onComplete={handleAimComplete}
+                  onStop={handleAimStop}
+                />
+              </div>
+
+              <div className="grid-2">
+                <div className="panel">
+                  <div className="panel-head">
+                    <span className="panel-title">Objektiver A/B Kurven Vergleich</span>
+                    <button className="btn btn-primary" type="button" onClick={handleCompareAim}>Auswerten</button>
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 12 }}>
+                    <select className="select-input" value={abCurveA} onChange={(e) => setAbCurveA(e.target.value)}>
+                      <option value="">Kurve A wählen</option>
+                      {recordedCurveNames.map((n) => <option key={n} value={n}>{n}</option>)}
+                    </select>
+                    <select className="select-input" value={abCurveB} onChange={(e) => setAbCurveB(e.target.value)}>
+                      <option value="">Kurve B wählen</option>
+                      {recordedCurveNames.map((n) => <option key={n} value={n}>{n}</option>)}
+                    </select>
+                  </div>
+                  {abComparison ? (
+                    <div className="metric-list mono">
+                      <div className="metric-row"><span>{abComparison.curveA.curveName} ({abComparison.curveA.sessionCount}x)</span><strong>{abComparison.curveA.avgTimeOnTargetPercent}% ToT · {abComparison.curveA.avgErrorPx} px</strong></div>
+                      <div className="metric-row"><span>{abComparison.curveB.curveName} ({abComparison.curveB.sessionCount}x)</span><strong>{abComparison.curveB.avgTimeOnTargetPercent}% ToT · {abComparison.curveB.avgErrorPx} px</strong></div>
+                      <div className="metric-row"><span>Delta (B vs A)</span><strong>{abComparison.deltaTimeOnTargetPercent >= 0 ? '+' : ''}{abComparison.deltaTimeOnTargetPercent}% ToT · {abComparison.deltaErrorPx} px</strong></div>
+                      <div style={{ fontSize: 12.5, color: 'var(--status-ok)', fontFamily: 'var(--font-ui)', marginTop: 4 }}>
+                        {abComparison.winnerSummary}
+                      </div>
+                    </div>
+                  ) : (
+                    <p style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>
+                      Absolviere mindestens je einen Durchgang mit zwei verschiedenen Kurven (z. B. Linear Pro vs. Dynamic S2), um harte Vergleichswerte zu erhalten.
+                    </p>
+                  )}
+                </div>
+
+                <div className="panel">
+                  <div className="panel-head">
+                    <span className="panel-title">Letzte Sitzungen ({aimSessions.length})</span>
+                    <div style={{ display: 'flex', gap: 8 }}>
+                      <button className="btn" disabled={aimSessions.length === 0} onClick={handleExportAimCsv} type="button">CSV Export</button>
+                      <button className="btn btn-danger" disabled={aimSessions.length === 0} onClick={async () => { await invokeHost('clearAimSessions'); setAimSessions([]); setAbComparison(null); }} type="button">Leeren</button>
+                    </div>
+                  </div>
+                  <div className="metric-list mono" style={{ maxHeight: 220, overflowY: 'auto' }}>
+                    {aimSessions.length === 0 ? (
+                      <div className="metric-row"><span>Noch keine Drills aufgezeichnet</span><strong>Rechter Stick bereit</strong></div>
+                    ) : (
+                      aimSessions.slice(0, 12).map((s) => (
+                        <div key={s.id} className="metric-row">
+                          <span>{s.curveName} · {s.drillMode}</span>
+                          <strong>{s.timeOnTargetPercent.toFixed(1)}% · {s.averageErrorPx.toFixed(1)}px · {s.slipsPerMinute.toFixed(0)}/m</strong>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
+
+          {/* VIEW 9: GAME PROFILE WATCHER */}
+          {view === 'watcher' && (
+            <>
+              <div className="view-head">
+                <div>
+                  <h1>{t.watcherTitle}</h1>
+                  <p>{t.watcherSub}</p>
+                </div>
+                <button
+                  className={`btn ${watcher.isEnabled ? 'btn-danger' : 'btn-primary'}`}
+                  type="button"
+                  onClick={() => handleToggleWatcher(!watcher.isEnabled)}
+                >
+                  {watcher.isEnabled ? 'Wächter deaktivieren (0.0 % Last)' : 'Wächter aktivieren'}
+                </button>
+              </div>
+
+              <div className="kpi-grid" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
+                <div className="panel">
+                  <div className="kpi-label">Wächter Status</div>
+                  <div className="kpi-val mono" style={{ color: watcher.isEnabled ? 'var(--status-ok)' : 'var(--text-muted)' }}>
+                    {watcher.isEnabled ? 'AKTIV' : 'AUS'}
+                  </div>
+                  <div className="kpi-sub">{watcher.isEnabled ? 'Abtastintervall 2,5 s (ohne Admin)' : '0,0 % Hintergrundlast'}</div>
+                </div>
+                <div className="panel">
+                  <div className="kpi-label">Aktuell erkanntes Spiel</div>
+                  <div className="kpi-val" style={{ fontSize: 18, marginTop: 4 }}>
+                    {watcher.activeGameTitle ?? 'Kein Regelspiel aktiv'}
+                  </div>
+                  <div className="kpi-sub mono">{watcher.activeProfileId ? `Profil: ${watcher.activeProfileId}` : 'Wartet auf Start'}</div>
+                </div>
+                <div className="panel">
+                  <div className="kpi-label">Konfigurierte Spielregeln</div>
+                  <div className="kpi-val mono">{watcher.rules.length}</div>
+                  <div className="kpi-sub">Lokal gespeichert unter %APPDATA%</div>
+                </div>
+              </div>
+
+              <div className="grid-2">
+                <div className="panel">
+                  <div className="panel-head">
+                    <span className="panel-title">Neue Spielregel anlegen</span>
+                    <button className="btn" type="button" onClick={handleScanProcs}>Laufende Prozesse scannen</button>
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    <input className="text-input" placeholder="Spielname (z. B. Warzone / MW3)" value={newRuleTitle} onChange={(e) => setNewRuleTitle(e.target.value)} />
+                    <input className="text-input mono" placeholder="Prozessname ohne .exe (z. B. cod)" value={newRuleProc} onChange={(e) => setNewRuleProc(e.target.value)} />
+                    {runningProcs.length > 0 && (
+                      <select className="select-input mono" value="" onChange={(e) => { if (e.target.value) setNewRuleProc(e.target.value); }}>
+                        <option value="">Aus laufenden Prozessen übernehmen ({runningProcs.length})...</option>
+                        {runningProcs.map((p) => <option key={p} value={p}>{p}</option>)}
+                      </select>
+                    )}
+                    <select className="select-input" value={newRuleProfileId} onChange={(e) => setNewRuleProfileId(e.target.value)}>
+                      {profiles.map((p) => <option key={p.id} value={p.id}>Profil: {p.name}</option>)}
+                    </select>
+                    <button className="btn btn-primary" type="button" onClick={handleSaveRule}>Regel speichern</button>
+                  </div>
+                </div>
+
+                <div className="panel">
+                  <div className="panel-head">
+                    <span className="panel-title">Spielregeln & Lokale Spielzeit</span>
+                  </div>
+                  <div className="metric-list">
+                    {watcher.rules.map((r) => {
+                      const pName = profiles.find((p) => p.id === r.profileId)?.name ?? r.profileId;
+                      return (
+                        <div key={r.id} className="metric-row" style={{ flexDirection: 'column', alignItems: 'stretch', gap: 8 }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <strong>{r.gameTitle}</strong>
+                            <span className={`badge ${r.enabled ? 'badge-ok' : 'badge-warn'} mono`}>
+                              {r.enabled ? 'Aktiv' : 'Pausiert'}
+                            </span>
+                          </div>
+                          <div className="mono" style={{ fontSize: 11.5, color: 'var(--text-secondary)' }}>
+                            Prozess: {r.processName}.exe · Profil: {pName} · Zeit: {r.totalPlaytimeMinutes.toFixed(1)} min
+                          </div>
+                          <div style={{ display: 'flex', gap: 8 }}>
+                            <button className="btn" type="button" onClick={() => handleToggleRuleEnabled(r)}>
+                              {r.enabled ? 'Pausieren' : 'Aktivieren'}
+                            </button>
+                            <button className="btn btn-danger" type="button" onClick={() => handleDeleteRule(r.id)}>Entfernen</button>
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               </div>

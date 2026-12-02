@@ -1,5 +1,7 @@
+using StickLabs.Core.AimLab;
 using StickLabs.Core.Benchmarks;
 using StickLabs.Core.Curves;
+using StickLabs.Core.GameWatcher;
 using StickLabs.Core.Profiles;
 using Xunit;
 
@@ -146,6 +148,71 @@ public sealed class CoreEngineTests
             Assert.Contains(diffs, d => d.Field.Contains("Rechter Trigger"));
 
             Assert.True(vault.DeleteProfile("test_custom_1"));
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir)) Directory.Delete(tempDir, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void AimLabService_RecordsComparesAndExportsSessions()
+    {
+        string tempDir = Path.Combine(Path.GetTempPath(), "StickLabsAimTests_" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var svc = new AimLabService(tempDir);
+            svc.RecordSession(new AimSessionRecord(
+                "", DateTimeOffset.UtcNow, "SmoothTrack", 20, "Linear Pro", "SLR1:A", 4.5,
+                68.5, 19.2, 3.1, 14.0, 6, 1200));
+            svc.RecordSession(new AimSessionRecord(
+                "", DateTimeOffset.UtcNow, "SmoothTrack", 20, "Dynamic S2", "SLR1:B", 4.5,
+                77.0, 14.4, 4.8, 9.0, 3, 1200));
+
+            var sessions = svc.ListSessions();
+            Assert.Equal(2, sessions.Count);
+
+            var cmp = AimLabService.CompareCurves(sessions, "Linear Pro", "Dynamic S2");
+            Assert.NotNull(cmp);
+            Assert.Equal(8.5, cmp!.DeltaTimeOnTargetPercent, 1);
+            Assert.Equal(-4.8, cmp.DeltaErrorPx, 1);
+            Assert.Contains("Dynamic S2 liegt vorn", cmp.WinnerSummary);
+
+            string csv = AimLabService.ExportCsv(sessions);
+            Assert.Contains("TimeOnTargetPercent", csv);
+            Assert.Contains("Dynamic S2", csv);
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir)) Directory.Delete(tempDir, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void GameWatcherService_DefaultsOffDetectsProcessesAndTracksPlaytime()
+    {
+        string tempDir = Path.Combine(Path.GetTempPath(), "StickLabsWatcherTests_" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            using var watcher = new GameWatcherService(tempDir);
+            Assert.False(watcher.IsEnabled);
+            Assert.True(watcher.GetStatus().Rules.Count >= 2);
+
+            GameProfileRule? detectedEvent = null;
+            watcher.ActiveGameChanged += r => detectedEvent = r;
+
+            var match = watcher.EvaluateRunningProcesses(["explorer.exe", "cod.exe"], elapsedMinutes: 1.5);
+            Assert.NotNull(match);
+            Assert.Equal("rule_cod", match!.Id);
+            Assert.Equal(1.5, match.TotalPlaytimeMinutes, 2);
+            Assert.NotNull(detectedEvent);
+
+            var afterAdd = watcher.SaveRule(new GameProfileRule("", "Warzone Custom", "mw3.exe", "starter_precision", true, 0, null));
+            Assert.Contains(afterAdd.Rules, r => r.ProcessName == "mw3");
+
+            string newId = afterAdd.Rules.First(r => r.ProcessName == "mw3").Id;
+            var afterDel = watcher.DeleteRule(newId);
+            Assert.DoesNotContain(afterDel.Rules, r => r.Id == newId);
         }
         finally
         {
